@@ -652,21 +652,24 @@ class Taskbar {
         this.removeLowerMenu();
         let item = new PopupMenu.PopupMenuItem(_('Enhanced Panel Settings'));
         item.connect('activate', () => this.launchSettings());
-        menu.addMenuItem(item, 1);
+        // Own the item before insertion so a partial failure can be cleaned up.
         this.lowerMenu = menu;
         this.lowerItem = item;
+        menu.addMenuItem(item, 1);
     }
     removeLowerMenu() {
-        if (this.lowerItem) {
-            try {
-                this.lowerItem.destroy();
-            }
-            catch (e) {
-                global.logError(e);
-            }
-        }
+        const item = this.lowerItem, menu = this.lowerMenu;
         this.lowerItem = null;
         this.lowerMenu = null;
+        if (!item)
+            return;
+        // Let Cinnamon update its active item and menu length first. On
+        // Cinnamon 6.6.9 the parent may retain the item's destroy handler
+        // (upstream issue #13956). Release only our item's managed signals;
+        // never disconnect sibling items or modify global menu prototypes.
+        safely(() => item.destroy());
+        if (menu && menu._signals && typeof menu._signals.disconnect === 'function')
+            safely(() => menu._signals.disconnect(null, item));
     }
     closeMenu() {
         if (this.menu && this.menu.isOpen)
@@ -716,6 +719,9 @@ class Taskbar {
         if (this.settings)
             safely(() => this.settings.finalize());
         this.settings = null;
+        this.bar = this.rail = this.folderLayer = this.folderControls = null;
+        this.workspace = null;
+        this.mru = [];
     }
 }
 function enable() {

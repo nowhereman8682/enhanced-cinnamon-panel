@@ -71,9 +71,29 @@ let ws = { list_windows: () => wins };
 let wins = [];
 let panel = {
     actor: new Actor(),
-    _context_menu: { actor: new Actor(), addMenuItem(item) {
+    _context_menu: {
+        actor: new Actor(), length: 1,
+        _signals: {
+            records: [{ item: 'native-sibling', signal: 'destroy' }],
+            disconnect(signal, item) {
+                this.records = this.records.filter(r => r.item !== item || (signal && r.signal !== signal));
+            }
+        },
+        addMenuItem(item) {
             this.item = item;
-        } }
+            this.length++;
+            for (const signal of ['activate', 'active-changed', 'sensitive-changed', 'destroy'])
+                this._signals.records.push({ item, signal });
+            const destroy = item.destroy.bind(item);
+            item.destroy = () => {
+                destroy();
+                this.length--;
+                for (const signal of ['activate', 'active-changed', 'sensitive-changed'])
+                    this._signals.disconnect(signal, item);
+                // Model upstream #13956: the destroy record remains.
+            };
+        }
+    }
 };
 Object.defineProperty(panel.actor, 'height', { get: () => Number(state['panels-height'][0].split(':')[1]) });
 siblings = [panel._context_menu.actor, panel.actor];
@@ -591,3 +611,35 @@ assert.equal(nativeActor.visible, true);
 run('disable()');
 state['enabled-extensions'] = [];
 console.log('PASS: legacy UUID collision guard (mocked)');
+
+// Model the persistent parent-menu retention path from Cinnamon #13956.
+const parentMenu = panel._context_menu;
+assert.equal(parentMenu._signals.records.length, 1);
+for (let i = 0; i < 100; i++) {
+    run('enable()');
+    assert.equal(parentMenu.length, 2);
+    assert.equal(parentMenu._signals.records.length, 5);
+    const stopped = run('instance');
+    run('disable()');
+    assert.equal(parentMenu.length, 1);
+    assert.deepEqual(parentMenu._signals.records, [{item: 'native-sibling', signal: 'destroy'}]);
+    assert.equal(stopped.bar, null);
+    assert.equal(stopped.folderLayer, null);
+    assert.equal(stopped.workspace, null);
+    assert.equal(registered.length, 0);
+    assert.equal(tracked.length, 0);
+    assert.equal(capture, null);
+    assert.equal(timer, null);
+}
+const insert = parentMenu.addMenuItem;
+parentMenu.addMenuItem = function(item) {
+    insert.call(this, item);
+    throw Error('insertion failure');
+};
+assert.throws(() => run('enable()'), /insertion failure/);
+parentMenu.addMenuItem = insert;
+assert.equal(parentMenu.length, 1);
+assert.equal(parentMenu._signals.records.length, 1);
+assert.equal(registered.length, 0);
+assert.equal(nativeActor.visible, true);
+console.log('PASS: 100 menu lifecycle cycles, sibling signal preservation and partial insertion failure (mocked)');

@@ -36,3 +36,7 @@ bash build.sh
 ```
 
 Mock tests cover geometry, input/layout control flow, window state, settings preservation, focus refresh, native actor ownership, repeated enable/disable, and translation fallback. Python tests cover legacy recovery planning. No test here runs CJS, the real compositor, actual gettext catalogs, or real panel settings migration. Test on Cinnamon before designating a new stable baseline. Use the native Extensions manager, confirm the stock list returns on disable, and check restart/login/reboot behavior. Verify the new UUID migration separately before release. Performance profiling, accessibility/keyboard testing, clean installation on another system and official Spices validation remain pending.
+
+## Lifecycle retention (0.2.3 candidate)
+
+ECP-PERF-001: v0.2.2 retained 2.492 MiB PSS after 100 activation/deactivation cycles and five minutes disabled; disabled control drift was -0.072 MiB. This is process-level retention, not proof of a JavaScript leak. Cinnamon issue https://github.com/linuxmint/cinnamon/issues/13956 documents a persistent parent-menu signal reference. The candidate calls the existing signal manager disconnect method for its own destroyed plain menu item after normal destruction, preserving sibling signals and menu bookkeeping. No upstream files are patched. This private interface is version-sensitive. Repeat the same test after a fresh session, with matched configuration, and compare trends; mocked checks do not establish actual memory improvement.

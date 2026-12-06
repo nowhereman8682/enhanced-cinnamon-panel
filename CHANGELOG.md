@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.3 — Lifecycle retention candidate
+
+- Release parent-menu signal references to the extension-owned settings item after normal destruction (Cinnamon issue #13956).
+- Track the item before insertion for failure cleanup; release remaining owned actor/workspace references on shutdown.
+- Model the upstream retention path in 100 repeated mock cycles and test partial insertion failure. Preserve native sibling signals.
+- Keep the public UUID, settings schema, appearance and polling unchanged. Real desktop memory improvement remains unverified.
+- Carry forward the sanitized GitHub baseline and its test fixture and translation whitespace corrections.
+
 ## 0.2.2 — Private public-distribution preparation
 
 - New UUID and repository URL; explicit non-overwriting settings migration.

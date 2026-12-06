@@ -16,3 +16,5 @@ The original 0.2.0 archive was checksum-verified before changes. Source inspecti
 References for future review: https://github.com/linuxmint/cinnamon ; https://github.com/linuxmint/cinnamon-spices-extensions ; https://www.gnu.org/licenses/old-licenses/gpl-2.0.html .
 
 0.2.2 review: inspected the 0.2.1 archive and settings implementation at Cinnamon 6.6.9; UUID migration uses the documented implementation paths and checksum rather than copying upstream code. No external source incorporated in this change. Historical provenance clearance remains incomplete; the maintainer handle is not a verified copyright holder.
+
+0.2.3: lifecycle cleanup uses the existing Cinnamon SignalManager interface following inspection of issue #13956 and the 6.6.9 popupMenu.js and signalManager.js interfaces. No upstream implementation was imported. Historical attribution review remains preliminary; live performance verification pending.
