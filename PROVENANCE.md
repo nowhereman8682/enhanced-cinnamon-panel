@@ -1,0 +1,18 @@
+# Source provenance and licensing — preliminary register
+
+This is a private development candidate, not an open-source release or a legal clearance. Intended public model: free software, no telemetry, no runtime AI, no paid features. Maintainer-approved license: GPL-2.0-or-later for material the project has rights to license. License text and SPDX notices included in 0.2.2. Copyright holder(s), public maintainer and third-party attribution must be confirmed before publication.
+
+| Component | Observed provenance / status |
+|---|---|
+| JavaScript taskbar and CSS | Inherited from project development releases through 0.2.0; human-directed, extensively AI-assisted implementation. Uses Cinnamon/CJS interfaces. No copied external implementation has been established by this review; absence of a notice is not proof of original authorship. |
+| Settings and metadata | Inherited local project configuration; Cinnamon schema conventions. |
+| Python CLI and shell packaging | Inherited project utilities; version metadata cleanup in 0.2.1. |
+| Tests | Inherited project mocks and Python recovery tests; expanded in 0.2.1. |
+| Developer documentation and POT generator | Added during the 0.2.1 maintenance work. |
+| Runtime libraries | Cinnamon/CJS, Clutter, St, Cairo, Meta, GLib and Python GI are system-provided; no third-party libraries bundled in the source archive. |
+
+The original 0.2.0 archive was checksum-verified before changes. Source inspection and inherited release history do not establish rights to all past generated or adapted code. Review historical releases and development records for copied/adapted snippets; compare suspicious sections against upstream and verify license compatibility. Record attribution and copyright notices, resolve remaining copyright ownership and attribution before publishing. Do not claim independent human code review or official Cinnamon approval.
+
+References for future review: https://github.com/linuxmint/cinnamon ; https://github.com/linuxmint/cinnamon-spices-extensions ; https://www.gnu.org/licenses/old-licenses/gpl-2.0.html .
+
+0.2.2 review: inspected the 0.2.1 archive and settings implementation at Cinnamon 6.6.9; UUID migration uses the documented implementation paths and checksum rather than copying upstream code. No external source incorporated in this change. Historical provenance clearance remains incomplete; the maintainer handle is not a verified copyright holder.

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Enhanced Cinnamon Panel Settings
+Comment=Configure the upper taskbar
+Exec=xlet-settings extension enhanced-panel@nowhereman8682
+Icon=preferences-desktop
+Terminal=false
+Categories=Settings;DesktopSettings;

@@ -1,0 +1,13 @@
+/packages/
+/build/
+/releases/
+/dist/
+/.ubf-workspace
+__pycache__/
+*.pyc
+*.deb
+*.zip
+*.sha256
+*.log
+*.bak
+.env

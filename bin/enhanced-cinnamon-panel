@@ -1,0 +1,172 @@
+#!/usr/bin/python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Optional management utility; the extension does not depend on this file."""
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+
+UUID = 'enhanced-panel@nowhereman8682'
+LEGACY_UUID = 'enhanced-panel@local'
+TASKLISTS = ('window-list@cinnamon.org', 'grouped-window-list@cinnamon.org')
+HOME = Path.home()
+CONFIG = Path(os.environ.get('XDG_CONFIG_HOME', str(HOME / '.config')))
+BACKUP = CONFIG / 'enhanced-cinnamon-panel' / 'original.json'
+
+
+def get(key):
+    return list(settings.get_strv(key))
+
+
+def put(key, value):
+    if not settings.set_strv(key, value):
+        raise RuntimeError('Could not write ' + key)
+    Gio.Settings.sync()
+
+
+def enabled():
+    return any(value.lstrip('!') == UUID for value in get('enabled-extensions'))
+
+
+def panel_id():
+    panels = get('panels-enabled')
+    match = re.fullmatch(r'(\d+):0:bottom', panels[0]) if len(panels) == 1 else None
+    if not match or get('panels-autohide') != [match[1] + ':false']:
+        raise RuntimeError('Requires one always-visible bottom panel on monitor 0.')
+    return match[1]
+
+
+def tasklist(entry, panel):
+    if not isinstance(entry, str):
+        return False
+    parts = entry.split(':')
+    return (len(parts) == 5 and parts[0] == 'panel' + panel
+            and parts[1] in ('left', 'center', 'right')
+            and parts[2].isdigit() and parts[3] in TASKLISTS
+            and parts[4].isdigit() and parts[4].isascii())
+
+
+def activate():
+    if any(x.lstrip('!') == LEGACY_UUID for x in get('enabled-extensions')):
+        raise RuntimeError('Disable the old extension first.')
+    if enabled():
+        print('Extension already enabled in settings.')
+        return
+    if os.environ.get('XDG_SESSION_TYPE') != 'x11':
+        raise RuntimeError('This release is supported on X11 only.')
+    panel_id()
+    put('enabled-extensions', get('enabled-extensions') + [UUID])
+    print('Activation requested; check the raised taskbar. Native applet settings are unchanged.')
+
+
+def deactivate():
+    put('enabled-extensions', [x for x in get('enabled-extensions') if x.lstrip('!') != UUID])
+    print('Extension disabled in settings; native applet visibility is restored by Cinnamon.')
+
+
+def legacy_plan(data, current, panel, home, config):
+    """Validate historical v0.1.x records. Never trust arbitrary destination paths."""
+    if not isinstance(data, dict) or data.get('version') != 1:
+        raise ValueError('Unsupported legacy snapshot version')
+    original = data.get('original', {})
+    entries = original.get('enabled-applets') if isinstance(original, dict) else None
+    if not isinstance(entries, list) or not all(isinstance(x, str) for x in entries):
+        raise ValueError('Invalid legacy applet list')
+    candidates = [x for x in entries if tasklist(x, panel)]
+    if not candidates:
+        raise ValueError('No saved taskbar for current panel; add one through Cinnamon Applets.')
+    candidate = candidates[-1].split(':')
+    used = {x.split(':')[4] for x in current if len(x.split(':')) >= 5}
+    if candidate[4] in used:
+        raise ValueError('Saved instance ID is in use; add a native Window List manually.')
+    orders = [int(p[2]) for x in current if len(p := x.split(':')) >= 5
+              and p[0] == candidate[0] and p[1] == candidate[1] and p[2].isdigit()]
+    candidate[2] = str(max(orders, default=-1) + 1)
+    permitted = {base / candidate[3] / (candidate[4] + '.json')
+                 for base in (home / '.cinnamon' / 'configs', config / 'cinnamon' / 'spices')}
+    configs = data.get('configs', [])
+    if not isinstance(configs, list):
+        raise ValueError('Invalid legacy configuration list')
+    files = {}
+    for item in configs:
+        if not isinstance(item, dict) or not isinstance(item.get('path'), str) or not isinstance(item.get('text'), str):
+            raise ValueError('Invalid legacy configuration entry')
+        path = Path(item['path'])
+        if path not in permitted:
+            # Other saved tasklists are deliberately not restored.
+            continue
+        text = item['text']
+        if len(text.encode()) > 2 * 1024 * 1024 or not isinstance(json.loads(text), dict):
+            raise ValueError('Invalid legacy configuration contents')
+        if path.resolve() != path:
+            raise ValueError('Symlink in legacy configuration destination')
+        files[path] = text
+    return ':'.join(candidate), files
+
+
+def recover_legacy():
+    """Explicit migration from releases that removed applets from GSettings."""
+    if any(x.lstrip('!') in (UUID, LEGACY_UUID) for x in get('enabled-extensions')):
+        raise RuntimeError('Disable both extension versions before legacy recovery.')
+    panel = panel_id()
+    current = get('enabled-applets')
+    if any(tasklist(x, panel) for x in current):
+        print('Native taskbar already configured; no legacy changes made.')
+        return
+    if not BACKUP.is_file() or BACKUP.is_symlink() or BACKUP.stat().st_size > 8 * 1024 * 1024:
+        raise RuntimeError('No valid legacy snapshot; add a Window List via Cinnamon Applets.')
+    candidate, files = legacy_plan(json.loads(BACKUP.read_text()), current, panel, HOME, CONFIG)
+    for path, text in files.items():
+        if path.exists():
+            continue
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if path.resolve() != path:
+            raise RuntimeError('Unsafe configuration destination')
+        with path.open('x', encoding='utf-8') as output:
+            output.write(text)
+    if current != get('enabled-applets'):
+        raise RuntimeError('Applet layout changed during recovery; retry after reviewing it.')
+    put('enabled-applets', current + [candidate])
+    print('One legacy native taskbar restored; unrelated applets and panel heights unchanged.')
+
+
+def status():
+    print('Extension enabled in settings:', enabled())
+    print('Legacy backup:', BACKUP if BACKUP.exists() else 'not present')
+    for key in ('panels-enabled', 'panels-height', 'enabled-applets', 'enabled-extensions'):
+        print(key, ':', get(key))
+    if os.environ.get('DISPLAY') and shutil.which('xprop'):
+        subprocess.run(['xprop', '-root', '_NET_WORKAREA', '_NET_DESKTOP_GEOMETRY'], check=False)
+
+
+def main():
+    global Gio, settings
+    if os.geteuid() == 0:
+        raise RuntimeError('Run as your desktop user, not sudo.')
+    from gi.repository import Gio
+    settings = Gio.Settings.new('org.cinnamon')
+    parser = argparse.ArgumentParser(description='Enhanced Cinnamon Panel')
+    parser.add_argument('command', choices=['activate', 'deactivate', 'recover', 'recover-legacy', 'status', 'settings'])
+    args = parser.parse_args()
+    if args.command == 'settings':
+        return subprocess.call(['xlet-settings', 'extension', UUID])
+    if args.command == 'recover':
+        deactivate()
+        print('For a missing native applet from v0.1.x, run recover-legacy separately.')
+        return 0
+    actions = {'activate': activate, 'deactivate': deactivate,
+               'recover-legacy': recover_legacy, 'status': status}
+    actions[args.command]()
+    return 0
+
+
+if __name__ == '__main__':
+    try:
+        sys.exit(main())
+    except Exception as error:
+        print('ERROR:', error, file=sys.stderr)
+        sys.exit(1)

@@ -1,0 +1,32 @@
+# Changelog
+
+## 0.2.2 — Private public-distribution preparation
+
+- New UUID and repository URL; explicit non-overwriting settings migration.
+- GPL license text, SPDX notices and preliminary attribution record.
+- Standalone ZIP builder, contribution/security guidance and CI configuration.
+- Existing rendering and settings schema unchanged; refuse activation alongside legacy UUID.
+- Live migration and copyright clearance pending.
+
+## 0.2.1 — Source quality and maintainability candidate
+
+- Reformat JavaScript and mocks; document actor ownership, geometry, scheduling and teardown.
+- Add gettext domain and development translation template; no translated catalogs shipped.
+- Keep settings schema and UUID unchanged; defer removal of Always Hidden pending safe migration.
+- Remove redundant CSS declaration; derive package version from metadata.
+- Add developer guide, preliminary provenance register and regression checks for repeated cleanup and translation.
+- Preserve the 0.2.0 lifecycle and visual behavior.
+
+## 0.2.0 — Safety and maintainability candidate
+
+- Preserve native applet configuration; hide stock window-list actors reversibly rather than removing applets.
+- Restore owned actor visibility on disable, hidden mode, edit mode, incompatible layout and handled failures.
+- Detect bottom panel ID dynamically; retain single-monitor X11 restriction.
+- Launch native settings directly; management utility is optional.
+- Replace unsafe legacy full-layout recovery with explicit bounded restoration of one native window list.
+- Improve cleanup isolation; standardize package directory permissions and remove unused dependencies.
+- Add lifecycle and legacy recovery tests. Preserve all existing appearance settings and geometry.
+
+## 0.1.8
+
+Event-driven focus refresh for folder sizing, highlighting and stacking. Previous immutable source releases are retained separately.
