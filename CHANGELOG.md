@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.5 — Appearance and factory defaults candidate
+
+- Add independent taskbar group alignment (Left, Center, Right) for all five presets, preserving stable window order and per-button content alignment.
+- Adopt Manila Folder and eight other approved default changes; retain the remaining 27 defaults. New group alignment defaults to Left.
+- Extend backed-up schema migration from the known 0.2.2–0.2.4 schemas to preserve existing values while updating default metadata and adding the new setting.
+- Add mock alignment and migration tests and exact factory-default assertions. Live desktop and performance acceptance remain pending.
+
 ## 0.2.4 — Default desktop compatibility candidate
 
 - ECP-INSTALL-002: mirror Grouped Window List pins in temporary native-zone launcher actors; preserve existing separate launchers, skip duplicate and unresolved desktop IDs, and destroy owned strips on hide/disable/edit/failure.

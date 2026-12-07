@@ -22,7 +22,7 @@ for key, setting in json.loads((ROOT / 'extension/settings-schema.json').read_te
 for key in ('name', 'description'):
     add(json.loads((ROOT / 'extension/metadata.json').read_text())[key], 'metadata.json')
 
-header = ['msgid ""', 'msgstr ""', '"Project-Id-Version: Enhanced Cinnamon Panel 0.2.4\\n"', '"MIME-Version: 1.0\\n"', '"Content-Type: text/plain; charset=UTF-8\\n"', '"Content-Transfer-Encoding: 8bit\\n"', '']
+header = ['msgid ""', 'msgstr ""', '"Project-Id-Version: Enhanced Cinnamon Panel 0.2.5\\n"', '"MIME-Version: 1.0\\n"', '"Content-Type: text/plain; charset=UTF-8\\n"', '"Content-Transfer-Encoding: 8bit\\n"', '']
 for msg, refs in sorted(messages.items()):
     header.extend(['#: ' + ' '.join(sorted(refs)), 'msgid ' + json.dumps(msg, ensure_ascii=False), 'msgstr ""', ''])
 (ROOT / 'po/enhanced-panel@nowhereman8682.pot').write_text('\n'.join(header).rstrip('\n') + '\n', encoding='utf-8')

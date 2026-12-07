@@ -20,3 +20,5 @@ References for future review: https://github.com/linuxmint/cinnamon ; https://gi
 0.2.3: lifecycle cleanup uses the existing Cinnamon SignalManager interface following inspection of issue #13956 and the 6.6.9 popupMenu.js and signalManager.js interfaces. No upstream implementation was imported. Historical attribution review remains preliminary. Subsequent live performance verification is documented in PERFORMANCE.md in the repository; it does not establish copyright clearance.
 
 0.2.4: reviewed Cinnamon 6.6.9 Grouped Window List, Panel Launchers, panel, applet manager, tooltips and settings implementation interfaces. New code uses these existing interfaces without importing upstream implementations. Native pins are read from live applet settings; temporary actors are extension-owned. The visibility migration is project-specific. Live testing and final historical attribution remain outstanding.
+
+0.2.5: project-specific group positioning, default settings and migration extensions; no upstream implementation imported.

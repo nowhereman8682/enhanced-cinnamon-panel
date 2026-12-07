@@ -13,15 +13,19 @@ const Extension = imports.ui.extension;
 const UUID = 'enhanced-panel@nowhereman8682';
 let instance = null;
 const OLD_SCHEMA = '3540cb2f91b8153d175c841d4a7e8fdf';
-const NEW_SCHEMA = '3879f55c6bbd600be45b0b820d6ad750';
+const PREVIOUS_SCHEMA = '3879f55c6bbd600be45b0b820d6ad750';
+const NEW_SCHEMA = 'a489c7af9562903139d9e52c49890374';
 // Migrate before ExtensionSettings invokes Cinnamon's exclusive-bound checks.
-// Only a known schema is changed; all other preference values remain intact.
+// Only known schemas are upgraded; stored values remain intact.
 function migrateVisibility(data, schema) {
-    if (!data || typeof data !== 'object' || ![OLD_SCHEMA, NEW_SCHEMA].includes(data.__md5__))
+    if (!data || typeof data !== 'object' || ![OLD_SCHEMA, PREVIOUS_SCHEMA, NEW_SCHEMA].includes(data.__md5__))
         throw Error(_('Unrecognized settings schema; restore or migrate settings before enabling'));
     const old = data.__md5__ === OLD_SCHEMA;
+    const upgrade = data.__md5__ !== NEW_SCHEMA;
     for (const [key, spec] of Object.entries(schema)) {
         if (!Object.prototype.hasOwnProperty.call(spec, 'default'))
+            continue;
+        if (upgrade && key === 'group-alignment')
             continue;
         const item = data[key];
         if (!item || item.type !== spec.type || !Object.prototype.hasOwnProperty.call(item, 'value'))
@@ -32,15 +36,33 @@ function migrateVisibility(data, schema) {
             (spec.options && !Object.values(spec.options).includes(value) && !(old && key === 'visibility' && value === 'hidden')))
             throw Error(_('Invalid extension preference'));
     }
-    if (!old) {
-        if (!data.visibility.options || Object.keys(data.visibility.options).length !== Object.keys(schema.visibility.options).length ||
-            Object.entries(schema.visibility.options).some(([label, value]) => data.visibility.options[label] !== value))
+    if (!upgrade) {
+        if (['visibility', 'group-alignment'].some(key => !data[key].options ||
+            Object.keys(data[key].options).length !== Object.keys(schema[key].options).length ||
+            Object.entries(schema[key].options).some(([label, value]) => data[key].options[label] !== value)))
             throw Error(_('Invalid extension preference'));
         return false;
     }
-    data.visibility.options = schema.visibility.options;
+    for (const [key, spec] of Object.entries(schema)) {
+        if (!Object.prototype.hasOwnProperty.call(spec, 'default'))
+            continue;
+        const value = key === 'group-alignment' ? spec.default : data[key].value;
+        data[key] = { ...spec, value };
+    }
     if (data.visibility.value === 'hidden')
         data.visibility.value = 'automatic';
+    // Native settings displays sections in file order. Insert the new setting
+    // at its schema position without dropping unknown metadata.
+    const ordered = {};
+    for (const key of Object.keys(schema))
+        if (Object.prototype.hasOwnProperty.call(data, key))
+            ordered[key] = data[key];
+    for (const key of Object.keys(data))
+        if (!Object.prototype.hasOwnProperty.call(ordered, key))
+            ordered[key] = data[key];
+    for (const key of Object.keys(data))
+        delete data[key];
+    Object.assign(data, ordered);
     data.__md5__ = NEW_SCHEMA;
     return true;
 }
@@ -134,6 +156,11 @@ function folderHeight(base, scale, dynamic, active, recent, rise, reduction) {
         return base;
     return active ? base + clamp(rise, 0, 8, 2) * scale : recent ? base : Math.max(20 * scale, base - clamp(reduction, 0, 8, 3) * scale);
 }
+// Offset the whole group without changing stable window order or content alignment.
+function groupOffset(available, occupied, alignment) {
+    const free = Math.max(0, available - occupied);
+    return alignment === 'right' ? free : alignment === 'center' ? Math.floor(free / 2) : 0;
+}
 function contentAlign(value) {
     return value === 'center' ? St.Align.MIDDLE : value === 'right' ? St.Align.END : St.Align.START;
 }
@@ -221,6 +248,7 @@ class Taskbar {
             'icon-size': 'iconSize',
             'font-size': 'fontSize',
             'content-alignment': 'contentAlignment',
+            'group-alignment': 'groupAlignment',
             'allow-overlap': 'allowOverlap',
             'overlap-depth': 'overlapDepth',
             'button-shadows': 'buttonShadows',
@@ -403,6 +431,7 @@ class Taskbar {
         let sig = JSON.stringify([
             this.showTitles,
             this.contentAlignment,
+            this.groupAlignment,
             style,
             gap,
             radius,
@@ -451,6 +480,7 @@ class Taskbar {
             // within the screen, and paint all shapes behind the input row.
             let margin = Math.min(Math.floor(m.width / 4), Math.ceil(clamp(this.folderShoulder, 6, 26, 14) * scale) + 4 * scale);
             let cell = Math.max(1, Math.min(clamp(this.buttonWidth, 55, 300, 130) * scale, Math.floor((m.width - 2 * margin) / Math.max(1, wins.length))));
+            const start = margin + groupOffset(m.width - 2 * margin, cell * wins.length, this.groupAlignment);
             this.bar.hide();
             this.folderControls.show();
             let g = folderGeometry(cell, upper - 2 * scale, scale, this.folderShoulder, this.folderVertical, this.folderGap);
@@ -462,7 +492,7 @@ class Taskbar {
                 let w = wins[i], active = w === focus && !w.minimized;
                 let h = folderHeight(g.h, scale, this.folderDynamic, active, recent.includes(w.get_stable_sequence()), this.folderRise, this.folderReduction);
                 let shape = { ...g, h, v: Math.min(g.v, Math.max(0, h - 2 * scale)) };
-                this.addWindow(w, tracker, cell, h + 2 * scale, focus, style, 0, shape, margin + i * cell, g.h - h);
+                this.addWindow(w, tracker, cell, h + 2 * scale, focus, style, 0, shape, start + i * cell, g.h - h);
             }
             this.stackFolders();
             this.hideNative(panelId);
@@ -475,6 +505,10 @@ class Taskbar {
         let actualGap = Math.min(gap, Math.max(0, Math.floor((m.width / scale - 8 - wins.length) / Math.max(1, wins.length - 1))));
         this.bar.set_style('spacing: ' + actualGap + 'px;');
         let width = Math.max(1, Math.min(clamp(this.buttonWidth, 55, 300, 130) * scale, Math.floor((m.width - 8 * scale - actualGap * scale * Math.max(0, wins.length - 1)) / Math.max(1, wins.length))));
+        // The BoxLayout has 4 logical pixels of padding on each side.
+        const occupied = Math.min(m.width, 8 * scale + width * wins.length + actualGap * scale * Math.max(0, wins.length - 1));
+        this.bar.set_position(groupOffset(m.width, occupied, this.groupAlignment), 0);
+        this.bar.set_size(occupied, upper);
         for (let w of wins)
             this.addWindow(w, tracker, width, upper, focus, style, radius);
         this.hideNative(panelId);

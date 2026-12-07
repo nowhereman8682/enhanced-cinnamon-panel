@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Migrate a legacy UUID snapshot or upgrade the v0.2.3 visibility schema safely."""
+"""Migrate known legacy settings or upgrade to v0.2.5 without resetting preferences."""
 import argparse
 import hashlib
 import json
@@ -12,7 +12,8 @@ import time
 OLD = 'enhanced-panel@local'
 NEW = 'enhanced-panel@nowhereman8682'
 OLD_SCHEMA = '3540cb2f91b8153d175c841d4a7e8fdf'
-NEW_SCHEMA = '3879f55c6bbd600be45b0b820d6ad750'
+PREVIOUS_SCHEMA = '3879f55c6bbd600be45b0b820d6ad750'
+NEW_SCHEMA = 'a489c7af9562903139d9e52c49890374'
 
 
 def migrated_bytes(raw, schema_path):
@@ -23,11 +24,14 @@ def migrated_bytes(raw, schema_path):
         raise ValueError('Unexpected target schema checksum')
     schema = json.loads(schema_bytes)
     data = json.loads(raw)
-    if not isinstance(data, dict) or data.get('__md5__') not in (OLD_SCHEMA, NEW_SCHEMA):
+    if not isinstance(data, dict) or data.get('__md5__') not in (OLD_SCHEMA, PREVIOUS_SCHEMA, NEW_SCHEMA):
         raise ValueError('Snapshot schema checksum differs; manual review required')
     old = data['__md5__'] == OLD_SCHEMA
+    upgrade = data['__md5__'] != NEW_SCHEMA
     for key, spec in schema.items():
         if 'default' not in spec:
+            continue
+        if upgrade and key == 'group-alignment':
             continue
         item = data.get(key)
         if not isinstance(item, dict) or 'value' not in item or item.get('type') != spec['type']:
@@ -44,13 +48,19 @@ def migrated_bytes(raw, schema_path):
             valid = valid and (value in spec['options'].values() or (old and key == 'visibility' and value == 'hidden'))
         if not valid:
             raise ValueError('Invalid setting: ' + key)
-    if not old:
-        if data['visibility'].get('options') != schema['visibility']['options']:
+    if not upgrade:
+        if any(data[key].get('options') != schema[key]['options'] for key in ('visibility', 'group-alignment')):
             raise ValueError('Unexpected visibility options in current schema')
         return raw
-    data['visibility']['options'] = schema['visibility']['options']
+    for key, spec in schema.items():
+        if 'default' in spec:
+            value = spec['default'] if key == 'group-alignment' else data[key]['value']
+            data[key] = dict(spec, value=value)
     if data['visibility']['value'] == 'hidden':
         data['visibility']['value'] = 'automatic'
+    # Keep the settings UI section order from the target schema.
+    data = {**{key: data[key] for key in schema if key in data},
+            **{key: value for key, value in data.items() if key not in schema}}
     data['__md5__'] = checksum
     return (json.dumps(data, indent=2, ensure_ascii=False) + '\n').encode()
 
@@ -104,10 +114,10 @@ def upgrade_visibility(path, schema_path, backup_dir, check=False):
     if updated == raw:
         return 'Settings already match the current schema'
     if check:
-        return 'Known old schema verified; safe visibility upgrade available'
+        return 'Known old schema verified; safe visibility upgrade available (includes factory defaults and group alignment)'
     check_path(backup_dir)
     backup_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
-    backup = backup_dir / ('pre-0.2.4-' + str(time.time_ns()) + '.json')
+    backup = backup_dir / ('pre-0.2.5-' + str(time.time_ns()) + '.json')
     atomic_write(backup, raw)
     if backup.read_bytes() != raw:
         raise RuntimeError('Backup verification failed')
@@ -120,9 +130,10 @@ def upgrade_visibility(path, schema_path, backup_dir, check=False):
     expected = values(before)
     if expected['visibility'] == 'hidden':
         expected['visibility'] = 'automatic'
+    expected['group-alignment'] = 'left'
     if values(after) != expected:
         raise RuntimeError('Unexpected settings change; preserve backup')
-    return 'Visibility schema upgraded; all other values preserved. Backup: ' + str(backup)
+    return 'Settings schema upgraded; all other values preserved. Backup: ' + str(backup)
 
 
 def settings_paths(uuid):
@@ -151,7 +162,7 @@ def cinnamon_running():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('snapshot', type=Path, nargs='?')
-    parser.add_argument('--upgrade-visibility', action='store_true', help='Update existing public UUID settings in place')
+    parser.add_argument('--upgrade-visibility', action='store_true', help='Upgrade existing public UUID settings in place (visibility, defaults and alignment)')
     parser.add_argument('--check', action='store_true', help='Validate without changing settings (upgrade only)')
     args = parser.parse_args()
     if os.geteuid() == 0:

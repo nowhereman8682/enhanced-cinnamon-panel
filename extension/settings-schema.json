@@ -24,7 +24,7 @@
   "appearance": {
     "type": "combobox",
     "description": "Taskbar style",
-    "default": "raised",
+    "default": "manila",
     "options": {
       "Classic": "classic",
       "Raised": "raised",
@@ -80,16 +80,26 @@
   "button-width": {
     "type": "spinbutton",
     "description": "Maximum button width",
-    "default": 130,
+    "default": 120,
     "min": 55,
     "max": 300,
     "step": 1,
     "units": "px"
   },
+  "group-alignment": {
+    "type": "combobox",
+    "description": "Taskbar button alignment",
+    "default": "left",
+    "options": {
+      "Left": "left",
+      "Center": "center",
+      "Right": "right"
+    }
+  },
   "rail-opacity": {
     "type": "spinbutton",
     "description": "Base rail opacity",
-    "default": 95,
+    "default": 97,
     "min": 0,
     "max": 100,
     "step": 1,
@@ -117,7 +127,7 @@
   "icon-size": {
     "type": "spinbutton",
     "description": "Icon size",
-    "default": 20,
+    "default": 13,
     "min": 12,
     "max": 28,
     "step": 1,
@@ -143,7 +153,7 @@
   },
   "overlap-depth": {
     "type": "spinbutton",
-    "default": 8,
+    "default": 9,
     "min": 0,
     "max": 16,
     "step": 1,
@@ -265,12 +275,12 @@
   "folder-dynamic": {
     "type": "switch",
     "description": "Dynamic folder sizing (off = uniform)",
-    "default": false
+    "default": true
   },
   "folder-rise": {
     "type": "spinbutton",
     "description": "Active folder additional height",
-    "default": 2,
+    "default": 1,
     "min": 0,
     "max": 8,
     "step": 1,
@@ -280,7 +290,7 @@
   "folder-reduction": {
     "type": "spinbutton",
     "description": "Rear folder height reduction",
-    "default": 3,
+    "default": 1,
     "min": 0,
     "max": 8,
     "step": 1,
@@ -290,7 +300,7 @@
   "folder-recent": {
     "type": "spinbutton",
     "description": "Recent folders at standard height",
-    "default": 2,
+    "default": 1,
     "min": 0,
     "max": 8,
     "step": 1,

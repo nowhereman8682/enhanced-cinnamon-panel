@@ -156,6 +156,8 @@ let settings = {
     }
 };
 let schema = JSON.parse(fs.readFileSync(__dirname + '/../extension/settings-schema.json', 'utf8'));
+let useOldDefaults = true;
+const oldDefaults = {appearance:'raised','button-width':130,'rail-opacity':95,'icon-size':20,'overlap-depth':8,'folder-dynamic':false,'folder-rise':2,'folder-reduction':3,'folder-recent':2};
 let nativeActor = new Actor();
 let nativeZone = new Actor(); nativeZone.add_child(nativeActor);
 let pinned = [], separatePins = [], launches = [], available = ['nemo.desktop', 'firefox.desktop', 'org.gnome.Terminal.desktop'];
@@ -213,7 +215,7 @@ let imports = {
                     this.target = target;
                 }
                 bind(k, p) {
-                    this.target[p] = schema[k].default;
+                    this.target[p] = useOldDefaults && Object.prototype.hasOwnProperty.call(oldDefaults,k) ? oldDefaults[k] : schema[k].default;
                 }
                 finalize() { }
             } },
@@ -712,6 +714,7 @@ assert.deepEqual(Object.values(schema.visibility.options), ['automatic', 'always
 const oldData = JSON.parse(JSON.stringify(schema));
 for (const item of Object.values(oldData)) if ('default' in item) item.value = item.default;
 context.migrationSchema = schema;
+delete oldData['group-alignment'];
 oldData.__md5__ = '3540cb2f91b8153d175c841d4a7e8fdf';
 oldData.visibility.options['Always hidden'] = 'hidden'; oldData.visibility.value = 'hidden';
 oldData['upper-height'].value = 48; oldData.spacing.value = 0;
@@ -725,6 +728,7 @@ console.log('PASS: obsolete visibility migration and numeric boundary preservati
 const template = fs.readFileSync(__dirname + '/../extension/settings-schema.json', 'utf8');
 const oldFileData = JSON.parse(JSON.stringify(schema));
 for (const item of Object.values(oldFileData)) if ('default' in item) item.value = item.default;
+delete oldFileData['group-alignment'];
 oldFileData.__md5__ = '3540cb2f91b8153d175c841d4a7e8fdf';
 oldFileData.visibility.options['Always hidden'] = 'hidden'; oldFileData.visibility.value = 'hidden';
 oldFileData['folder-gap'].value = 0; oldFileData['rail-opacity'].value = 100;
@@ -755,3 +759,63 @@ assert.equal(JSON.parse(currentFile)['rail-opacity'].value, 100);
 run('prepareVisibilitySettings()'); assert.equal(writes, 1);
 simulateSymlink = true; assert.throws(() => run('prepareVisibilitySettings()'), /Unsafe/); assert.equal(writes, 1);
 console.log('PASS: settings file migration, ETag, backup, idempotence and unsafe file rejection (mocked)');
+
+// Exercise actual new defaults, then every style and group position.
+useOldDefaults = false;
+// Restore file mock to a fresh-profile result before enabling.
+fileMock.query_exists = () => false;
+wins = [w,w2];
+run('enable()');
+assert.equal(run('instance.appearance'), 'manila');
+assert.equal(run('instance.buttonWidth'),120);
+assert.equal(run('instance.iconSize'),13);
+assert.equal(run('instance.folderDynamic'),true);
+assert.equal(run('instance.groupAlignment'),'left');
+for (const style of ['classic','raised','floating','minimal','manila']) {
+    let starts = [];
+    for (const alignment of ['left','center','right']) {
+        run(`instance.appearance="${style}";instance.groupAlignment="${alignment}";instance.contentAlignment="right"`);
+        timer();
+        starts.push(run(style === 'manila' ? 'instance.items[0].x' : 'instance.bar.x'));
+        assert.equal(run('instance.items[0].x_align'),2);
+        assert.equal(run('instance.items.length'),2);
+        if (style === 'manila') assert.equal(run('instance.items[1].x-instance.items[0].x'),120);
+    }
+    assert(starts[0]<starts[1] && starts[1]<starts[2]);
+    assert(Math.abs(starts[0]+starts[2]-2*starts[1])<=1);
+    wins=[w]; timer();
+    assert(run(style === 'manila' ? 'instance.items[0].x' : 'instance.bar.x')>starts[2]);
+    wins=[w,w2]; timer();
+}
+// Exercise crowded rows at both scales; offsets must remain nonnegative.
+for (const scale of [1,2]) {
+    context.global.ui_scale=scale;
+    wins=Array.from({length:100},(_,i)=>({...w,get_stable_sequence:()=>i+100}));
+    for (const style of ['classic','raised','floating','minimal','manila']) {
+        run(`instance.appearance="${style}";instance.groupAlignment="right";instance.geometry=""`);
+        timer();
+        assert.equal(run('instance.items.length'),100);
+        if (style==='manila') {
+            assert(run('instance.items[0].x>=0 && instance.items[99].x+instance.items[99].width<=1280'));
+        } else {
+            assert(run('instance.bar.x>=0 && instance.bar.x+instance.bar.width<=1280'));
+        }
+    }
+}
+context.global.ui_scale=1;
+assert.equal(run('groupOffset(100,120,"right")'),0);
+assert.equal(run('groupOffset(100,100,"center")'),0);
+assert.equal(run('groupOffset(100,21,"center")'),39);
+run('disable()');
+console.log('PASS: new defaults, all five group alignments, independent content alignment, resizing and capacity (mocked)');
+// Exact previous checksum: preserve old values, refresh default metadata, add one setting.
+const prev = JSON.parse(JSON.stringify(schema));
+for (const [k,v] of Object.entries(prev)) if ('default' in v) v.value = v.default;
+for (const [k,v] of Object.entries(oldDefaults)) prev[k].default = prev[k].value = v;
+delete prev['group-alignment']; prev.__md5__ = '3879f55c6bbd600be45b0b820d6ad750';
+context.prev = prev;
+assert(run('migrateVisibility(prev,migrationSchema)'));
+for (const [k,v] of Object.entries(oldDefaults)) { assert.equal(prev[k].value,v); assert.equal(prev[k].default,schema[k].default); }
+assert.equal(prev['group-alignment'].value,'left');
+assert.equal(run('migrateVisibility(prev,migrationSchema)'),false);
+console.log('PASS: v0.2.4 migration preserves values and refreshes factory metadata (mocked)');
