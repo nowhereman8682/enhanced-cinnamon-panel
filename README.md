@@ -1,22 +1,80 @@
-# Enhanced Cinnamon Panel 0.2.3
+# Enhanced Cinnamon Panel
 
-A customizable raised taskbar for Cinnamon 6.6. This development release uses the new extension UUID `enhanced-panel@nowhereman8682` and all v0.1.8 appearance settings. Supported configuration: X11, one monitor, one always-visible bottom panel. Other configurations are not supported. Panel IDs are detected rather than assumed to be 1.
+**Give your running applications their own taskbar.**
 
-## Screenshot
+Enhanced Cinnamon Panel is a customizable raised window list for the Cinnamon desktop. It places open applications above the native bottom panel, leaving the original panel available for your menu, pinned launchers, system tray and other applets.
 
 ![Enhanced Cinnamon Panel with Manila Folder taskbar on Linux Mint](docs/screenshots/enhanced-cinnamon-panel.png)
 
-*Enhanced Cinnamon Panel v0.2.3 — Manila Folder taskbar styling on Linux Mint 22.3, with an independent raised window list above the native Cinnamon panel.*
+*Enhanced Cinnamon Panel v0.2.3 — Manila Folder styling on Linux Mint 22.3.*
 
-## Operation
+**Development status:** v0.2.3 is a privately tested development baseline. Public distribution and independent review are still pending.
 
-Enable or disable the extension using Cinnamon System Settings > Extensions. The extension temporarily hides the stock Window List and Grouped Window List actors on the selected panel, **without removing their applet definitions or configuration files**. The original actors are shown when the enhanced taskbar is hidden, when panel edit mode is entered, on unsupported configuration changes, on handled runtime failure and on normal disable. A Cinnamon process restart recreates native applets from unchanged settings. Native applets still run while hidden. A crash, other extensions or unexpected changes to the applet actors can affect runtime behavior; use a Cinnamon restart if necessary.
+## Features
 
-The lower panel context menu offers Enhanced Panel Settings when available; the standard Extensions settings interface works independently. No external management utility is required by the extension. The upper row retains Classic, Raised, Floating, Minimal and Manila Folder styles, alignment, folder geometry, colors, MRU paint order, optional height tiers and focus-triggered updates. The existing 350 ms maintenance check remains; 0.2.3 targets lifecycle resource retention without changing visuals or polling.
+- Independent raised taskbar above the native Cinnamon panel.
+- Five appearance presets: Classic, Raised, Floating, Minimal and Manila Folder.
+- Overlapping folder tabs with most-recently-used paint order, without rearranging button positions.
+- Customizable colors, geometry, dimensions, icon and text alignment, and optional height tiers.
+- Active window highlighting, window activation, minimization and context menus.
+- Configurable taskbar visibility and reversible native window-list hiding.
+- No advertising, telemetry or runtime AI service dependency.
 
-## Installation and upgrade from 0.2.x
+## Appearance presets
 
-See MIGRATION.md before changing UUIDs. Fresh installations can build the Debian package with `bash build.sh`, or build the standalone ZIP with `bash tools/build-standalone.sh` and extract its UUID directory under `~/.local/share/cinnamon/extensions/`. Do not install both variants simultaneously. Enable through Cinnamon Extensions. The native window list must already be configured.
+| Preset | Description |
+| --- | --- |
+| Classic | Traditional taskbar styling |
+| Raised | Raised button styling |
+| Floating | Floating button styling |
+| Minimal | Simplified button styling |
+| Manila Folder | Overlapping folder-shaped tabs with recent-window stacking |
+
+## Compatibility
+
+Tested with Linux Mint 22.3 and Cinnamon 6.6.9, using X11, one monitor and one always-visible bottom panel. The extension targets Cinnamon 6.6. Other configurations, including Wayland, multiple monitors and auto-hide panels, are not supported in this baseline. A native Window List or Grouped Window List must already be configured. Private Cinnamon implementation interfaces are used; future Cinnamon versions may require changes.
+
+## Installation
+
+These are development installation instructions, not an official Cinnamon Spices release. Back up relevant Cinnamon settings before installation. Choose **one** installation method; do not install the standalone and Debian variants together.
+
+### Standalone extension
+
+From the source root, run `bash tools/build-standalone.sh`. Extract the resulting `dist/enhanced-panel@nowhereman8682.zip` so that its UUID directory is directly under `~/.local/share/cinnamon/extensions/`. Enable Enhanced Cinnamon Panel in Cinnamon System Settings > Extensions. Clean-profile standalone installation remains to be validated.
+
+### Debian package
+
+From the source root, run `bash build.sh` as an ordinary user. The build creates `packages/enhanced-cinnamon-panel_0.2.3_all.deb`. Review the package and install it using your package manager, for example `sudo apt install ./packages/enhanced-cinnamon-panel_0.2.3_all.deb`. Enable the extension through Cinnamon Extensions. No external build framework is required.
+
+### Upgrading from 0.2.x
+
+Back up your configuration and disable the existing extension before upgrading. Read [MIGRATION.md](MIGRATION.md) before changing the legacy UUID to `enhanced-panel@nowhereman8682`. Restart Cinnamon after replacing installed files, then enable only the intended extension UUID.
+
+## Configuration and operation
+
+Use Cinnamon System Settings > Extensions to enable, disable and configure the extension. The lower panel context menu also offers Enhanced Panel Settings when available.
+
+The extension temporarily hides the stock Window List and Grouped Window List actors on the selected panel, **without removing their applet definitions or configuration files**. Native applets continue running while hidden, including integrated pinned launchers. The original actors are shown when the enhanced taskbar is hidden, in panel edit mode, on unsupported configuration changes, on handled runtime failure and on normal disable. A Cinnamon restart recreates native applets from unchanged settings. A crash or interference from other extensions may affect behavior; restart Cinnamon if needed.
+
+## Performance
+
+Measured on the tested configuration using repeated disabled/enabled idle observations and a 100-cycle lifecycle stress test:
+
+| Metric | v0.2.2 | v0.2.3 |
+| --- | ---: | ---: |
+| Mean idle CPU overhead (one logical core) | 0.566 percentage points | 0.641 percentage points |
+| Idle PSS overhead | 0.200 MiB | 0.102 MiB |
+| Retained PSS after 100 cycles and recovery | 2.492 MiB | 0.509 MiB |
+| Persistent additional threads | 0 | 0 |
+
+Lifecycle memory retention decreased by approximately 79.6%. Both releases completed 100 cycles without detected Cinnamon restarts or changes to native applet configuration. The preferred 0.500 MiB retention target was narrowly missed; residual growth remains under observation. These are whole-process measurements from one environment, not universal guarantees or proof that all memory leaks have been eliminated. See the repository's [PERFORMANCE.md](https://github.com/nowhereman8682/enhanced-cinnamon-panel/blob/main/PERFORMANCE.md) for methodology and limitations.
+
+## Known limitations
+
+- Only the tested configuration described above is supported.
+- Cinnamon private APIs are version-sensitive; the v0.2.3 menu cleanup is a targeted workaround for upstream [issue #13956](https://github.com/linuxmint/cinnamon/issues/13956).
+- A 350 ms maintenance check remains in use. Native applets continue to consume resources while hidden.
+- Active workload, scalability, extended-session, accessibility and clean-profile standalone tests remain outstanding.
 
 ## Upgrade from 0.1.x (important)
 
@@ -33,14 +91,20 @@ Earlier versions removed native taskbar applets from GSettings. Before installin
 
 Run as the desktop user, never with sudo. Normal extension operation does not change the native panel configuration, write recovery files, or access the network.
 
-## Implementation and development
+## Development and roadmap
 
-`extension.js` implements geometry, window enumeration, input and drawing layers, focus updates, native applet visibility, and cleanup. The extension uses the Cinnamon 6.6.9 applet manager definition lookup and private panel/chrome interfaces; these are compatibility risks, not stable public API guarantees. `settings-schema.json` and `stylesheet.css` retain the established appearance. `bin/enhanced-cinnamon-panel` is an optional Python management/legacy migration tool. No compilation is required.
+The immediate goals are active workload and scalability testing, extended-session testing, clean standalone installation, final attribution review and independent technical review. A public beta and official Cinnamon Spices submission are planned, subject to satisfactory results. Native Cinnamon integration is a long-term aspiration, not an approved upstream proposal.
 
-Build: `bash build.sh`. Tests: `node tests/test-mock.js` and `PYTHONDONTWRITEBYTECODE=1 python3 tests/test_management.py`. These are mocked control-flow and pure unit tests, not actual compositor or desktop tests.
+See [DEVELOPMENT.md](https://github.com/nowhereman8682/enhanced-cinnamon-panel/blob/main/DEVELOPMENT.md) for architecture, build commands and regression tests. JavaScript mocks and Python unit tests complement, but do not replace, real desktop tests.
 
-## License and release status
+## Contributing
 
-GPL-2.0-or-later is the approved project license for material the project has rights to license; see LICENSE and PROVENANCE.md. This is a private preparation candidate, not a public release or a claim of complete copyright clearance. Maintainer: nowhereman8682. Human-directed, extensively AI-assisted implementation and testing; independent review remains outstanding. No runtime AI or telemetry. Repository: https://github.com/nowhereman8682/enhanced-cinnamon-panel.
+Reproducible bug reports, independent code review and suggestions are welcome once the repository is opened for public participation. Include Cinnamon version, display protocol and panel configuration, but remove personal details from logs and screenshots. See [CONTRIBUTING.md](https://github.com/nowhereman8682/enhanced-cinnamon-panel/blob/main/CONTRIBUTING.md).
 
-Live UUID migration, performance profiling, broader compatibility and official Spices validation remain outstanding.
+## License and attribution
+
+Maintained by **nowhereman8682**. GPL-2.0-or-later is the approved license for material the project has rights to license; see [LICENSE](LICENSE) and [PROVENANCE.md](PROVENANCE.md). Final copyright ownership and attribution review remain outstanding. This is a private development baseline, not a claim of complete legal clearance.
+
+Development is human-directed and extensively AI-assisted. Feature requirements, design decisions, release approvals and practical desktop testing are human-directed. Independent human technical review remains outstanding. No AI services are required at runtime.
+
+Enhanced Cinnamon Panel is an independent project, not officially affiliated with or endorsed by Cinnamon or Linux Mint. The screenshot depicts the Linux Mint website in Firefox for demonstration; third-party names, logos and imagery retain their respective rights.
