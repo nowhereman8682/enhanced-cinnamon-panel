@@ -10,6 +10,12 @@ Enhanced Cinnamon Panel is a customizable raised window list for the Cinnamon de
 
 **Development status:** v0.2.3 is a privately tested development baseline. Public distribution and independent review are still pending.
 
+### Manila Folder in action
+
+![Animated demonstration of Manila Folder window switching](docs/screenshots/manila-folder-demo.gif)
+
+*Switch between open applications with overlapping Manila Folder tabs, dynamic tab sizing, active-window highlighting and recent-window stacking.*
+
 ## Features
 
 - Independent raised taskbar above the native Cinnamon panel.
