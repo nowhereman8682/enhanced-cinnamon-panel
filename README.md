@@ -2,6 +2,12 @@
 
 A customizable raised taskbar for Cinnamon 6.6. This development release uses the new extension UUID `enhanced-panel@nowhereman8682` and all v0.1.8 appearance settings. Supported configuration: X11, one monitor, one always-visible bottom panel. Other configurations are not supported. Panel IDs are detected rather than assumed to be 1.
 
+## Screenshot
+
+![Enhanced Cinnamon Panel with Manila Folder taskbar on Linux Mint](docs/screenshots/enhanced-cinnamon-panel.png)
+
+*Enhanced Cinnamon Panel v0.2.3 — Manila Folder taskbar styling on Linux Mint 22.3, with an independent raised window list above the native Cinnamon panel.*
+
 ## Operation
 
 Enable or disable the extension using Cinnamon System Settings > Extensions. The extension temporarily hides the stock Window List and Grouped Window List actors on the selected panel, **without removing their applet definitions or configuration files**. The original actors are shown when the enhanced taskbar is hidden, when panel edit mode is entered, on unsupported configuration changes, on handled runtime failure and on normal disable. A Cinnamon process restart recreates native applets from unchanged settings. Native applets still run while hidden. A crash, other extensions or unexpected changes to the applet actors can affect runtime behavior; use a Cinnamon restart if necessary.
