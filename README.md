@@ -8,7 +8,7 @@ Enhanced Cinnamon Panel is a customizable raised window list for the Cinnamon de
 
 *Enhanced Cinnamon Panel v0.2.5 — Manila Folder styling on Linux Mint 22.3.*
 
-**Development status:** v0.2.5 is an appearance and defaults candidate; v0.2.3 is the previously accepted private baseline. Full desktop acceptance, public distribution and independent review are pending. The screenshot shows v0.2.5; media assets are maintained separately in the repository.
+**Development status:** v0.2.5 is an experimental public beta. Independent testing and feedback are welcome. Not yet distributed through official Cinnamon Spices.
 
 ### Manila Folder in action
 
@@ -43,15 +43,15 @@ Tested with Linux Mint 22.3 and Cinnamon 6.6.9, using X11, one monitor and one a
 
 ## Installation
 
-These are development installation instructions, not an official Cinnamon Spices release. Back up relevant Cinnamon settings before installation. Choose **one** installation method; do not install the standalone and Debian variants together.
+This is an independent public beta, not an official Cinnamon Spices release. Back up relevant Cinnamon settings before installation. Choose **one** installation method; do not install the standalone and Debian variants together.
 
 ### Standalone extension
 
-From the source root, run `bash tools/build-standalone.sh`. Extract the resulting `dist/enhanced-panel@nowhereman8682.zip` so that its UUID directory is directly under `~/.local/share/cinnamon/extensions/`. Enable Enhanced Cinnamon Panel in Cinnamon System Settings > Extensions. Clean-profile standalone installation remains to be validated.
+Download the standalone extension ZIP from the [v0.2.5 release](https://github.com/nowhereman8682/enhanced-cinnamon-panel/releases/tag/v0.2.5). Alternatively, build from source using `bash tools/build-standalone.sh`. Extract the resulting `dist/enhanced-panel@nowhereman8682.zip` so that its UUID directory is directly under `~/.local/share/cinnamon/extensions/`. Enable Enhanced Cinnamon Panel in Cinnamon System Settings > Extensions. Clean-profile standalone installation remains to be validated.
 
 ### Debian package
 
-From the source root, run `bash build.sh` as an ordinary user. The build creates `packages/enhanced-cinnamon-panel_0.2.5_all.deb`. Review the package and install it using your package manager, for example `sudo apt install ./packages/enhanced-cinnamon-panel_0.2.5_all.deb`. Enable the extension through Cinnamon Extensions. No external build framework is required.
+Download the Debian package from the [v0.2.5 release](https://github.com/nowhereman8682/enhanced-cinnamon-panel/releases/tag/v0.2.5). Alternatively, build from source using `bash build.sh` as an ordinary user. The build creates `packages/enhanced-cinnamon-panel_0.2.5_all.deb`. Review the package and install it using your package manager, for example `sudo apt install ./enhanced-cinnamon-panel_0.2.5_all.deb` from the directory containing the downloaded package. Enable the extension through Cinnamon Extensions. No external build framework is required.
 
 ### Upgrading from 0.2.x
 
@@ -102,17 +102,17 @@ Run as the desktop user, never with sudo. Normal extension operation does not ch
 
 ## Development and roadmap
 
-The immediate goals are v0.2.5 group alignment, factory defaults and migration verification, clean-profile launcher acceptance, regression testing, active workload and scalability testing, extended-session testing, clean standalone installation, final attribution review and independent technical review. A public beta and official Cinnamon Spices submission are planned, subject to satisfactory results. Native Cinnamon integration is a long-term aspiration, not an approved upstream proposal.
+The immediate goals are v0.2.5 group alignment, factory defaults and migration verification, clean-profile launcher acceptance, regression testing, active workload and scalability testing, extended-session testing, clean standalone installation, final attribution review and independent technical review. The public beta is open for independent testing. Official Cinnamon Spices submission remains planned. Native Cinnamon integration is a long-term aspiration, not an approved upstream proposal.
 
 See [DEVELOPMENT.md](https://github.com/nowhereman8682/enhanced-cinnamon-panel/blob/main/DEVELOPMENT.md) for architecture, build commands and regression tests. JavaScript mocks and Python unit tests complement, but do not replace, real desktop tests.
 
 ## Contributing
 
-Reproducible bug reports, independent code review and suggestions are welcome once the repository is opened for public participation. Include Cinnamon version, display protocol and panel configuration, but remove personal details from logs and screenshots. See [CONTRIBUTING.md](https://github.com/nowhereman8682/enhanced-cinnamon-panel/blob/main/CONTRIBUTING.md).
+Reproducible bug reports, independent code review and suggestions are welcome through GitHub Issues. Include Cinnamon version, display protocol and panel configuration, but remove personal details from logs and screenshots. See [CONTRIBUTING.md](https://github.com/nowhereman8682/enhanced-cinnamon-panel/blob/main/CONTRIBUTING.md).
 
 ## License and attribution
 
-Maintained by **nowhereman8682**. GPL-2.0-or-later is the approved license for material the project has rights to license; see [LICENSE](LICENSE) and [PROVENANCE.md](PROVENANCE.md). Final copyright ownership and attribution review remain outstanding. This is a private development baseline, not a claim of complete legal clearance.
+Maintained by **nowhereman8682**. GPL-2.0-or-later is the approved license for material the project has rights to license; see [LICENSE](LICENSE) and [PROVENANCE.md](PROVENANCE.md). Final copyright ownership and attribution review remain outstanding. This experimental public beta is not a claim of complete legal clearance.
 
 Development is human-directed and extensively AI-assisted. Feature requirements, design decisions, release approvals and practical desktop testing are human-directed. Independent human technical review remains outstanding. No AI services are required at runtime.
 
