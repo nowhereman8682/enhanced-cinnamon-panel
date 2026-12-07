@@ -2,6 +2,16 @@
 
 **Give your running applications their own taskbar.**
 
+## Quick Start
+
+**[Install Enhanced Cinnamon Panel](INSTALL.md)** |
+**[Download v0.2.5 Public Beta](https://github.com/nowhereman8682/enhanced-cinnamon-panel/releases/tag/v0.2.5)** |
+**[Report an Issue](https://github.com/nowhereman8682/enhanced-cinnamon-panel/issues)**
+
+New users: start with the installation guide.
+No source compilation or development tools are required.
+
+
 Enhanced Cinnamon Panel is a customizable raised window list for the Cinnamon desktop. It places open applications above the native bottom panel, leaving the original panel available for your menu, pinned launchers, system tray and other applets.
 
 ![Enhanced Cinnamon Panel with Manila Folder taskbar on Linux Mint](docs/screenshots/enhanced-cinnamon-panel.png)
