@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.4 — Default desktop compatibility candidate
+
+- ECP-INSTALL-002: mirror Grouped Window List pins in temporary native-zone launcher actors; preserve existing separate launchers, skip duplicate and unresolved desktop IDs, and destroy owned strips on hide/disable/edit/failure.
+- ECP-UI-001: remove Always hidden; retain Always visible and Hide when empty.
+- ECP-UI-002: migrate the known old schema before Cinnamon validation, mapping only obsolete visibility to automatic and preserving inclusive numeric boundary values; backup and offline migration tooling provided.
+- Preserve v0.2.3 menu cleanup, public UUID and appearance stylesheet. Add launcher lifecycle and settings migration regression coverage.
+- Live Cinnamon launcher, schema upgrade and performance verification pending.
+
 ## 0.2.3 — Lifecycle resource management
 
 - Release parent-menu signal references to the extension-owned settings item after normal destruction (Cinnamon issue #13956).

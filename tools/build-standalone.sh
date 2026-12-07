@@ -15,4 +15,6 @@ with zipfile.ZipFile(Path('dist') / (uuid + '.zip'), 'w', zipfile.ZIP_DEFLATED) 
     z.write('README.md', uuid + '/README.md')
     z.write("MIGRATION.md", uuid + "/MIGRATION.md")
     z.write("PROVENANCE.md", uuid + "/PROVENANCE.md")
+    z.write("PERFORMANCE.md", uuid + "/PERFORMANCE.md")
+    z.write("tools/migrate-settings.py", uuid + "/tools/migrate-settings.py")
 PY

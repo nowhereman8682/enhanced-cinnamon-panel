@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-const { St, Clutter, Cinnamon, Meta, GLib, Pango } = imports.gi;
+const { St, Clutter, Cinnamon, Meta, GLib, Pango, Gio } = imports.gi;
 const Gettext = imports.gettext;
 const Main = imports.ui.main;
 const Mainloop = imports.mainloop;
@@ -7,8 +7,70 @@ const Settings = imports.ui.settings;
 const PopupMenu = imports.ui.popupMenu;
 const Util = imports.misc.util;
 const AppletManager = imports.ui.appletManager;
+const Tooltips = imports.ui.tooltips;
+const ByteArray = imports.byteArray;
+const Extension = imports.ui.extension;
 const UUID = 'enhanced-panel@nowhereman8682';
 let instance = null;
+const OLD_SCHEMA = '3540cb2f91b8153d175c841d4a7e8fdf';
+const NEW_SCHEMA = '3879f55c6bbd600be45b0b820d6ad750';
+// Migrate before ExtensionSettings invokes Cinnamon's exclusive-bound checks.
+// Only a known schema is changed; all other preference values remain intact.
+function migrateVisibility(data, schema) {
+    if (!data || typeof data !== 'object' || ![OLD_SCHEMA, NEW_SCHEMA].includes(data.__md5__))
+        throw Error(_('Unrecognized settings schema; restore or migrate settings before enabling'));
+    const old = data.__md5__ === OLD_SCHEMA;
+    for (const [key, spec] of Object.entries(schema)) {
+        if (!Object.prototype.hasOwnProperty.call(spec, 'default'))
+            continue;
+        const item = data[key];
+        if (!item || item.type !== spec.type || !Object.prototype.hasOwnProperty.call(item, 'value'))
+            throw Error(_('Invalid extension preference'));
+        const value = item.value;
+        if (typeof value !== typeof spec.default ||
+            (typeof value === 'number' && (!Number.isFinite(value) || value < spec.min || value > spec.max)) ||
+            (spec.options && !Object.values(spec.options).includes(value) && !(old && key === 'visibility' && value === 'hidden')))
+            throw Error(_('Invalid extension preference'));
+    }
+    if (!old) {
+        if (!data.visibility.options || Object.keys(data.visibility.options).length !== Object.keys(schema.visibility.options).length ||
+            Object.entries(schema.visibility.options).some(([label, value]) => data.visibility.options[label] !== value))
+            throw Error(_('Invalid extension preference'));
+        return false;
+    }
+    data.visibility.options = schema.visibility.options;
+    if (data.visibility.value === 'hidden')
+        data.visibility.value = 'automatic';
+    data.__md5__ = NEW_SCHEMA;
+    return true;
+}
+function prepareVisibilitySettings() {
+    const paths = [GLib.get_user_config_dir() + '/cinnamon/spices/',
+        GLib.get_home_dir() + '/.cinnamon/configs/'];
+    for (const base of paths) {
+        const file = Gio.file_new_for_path(base + UUID + '/' + UUID + '.json');
+        if (!file.query_exists(null))
+            continue;
+        const info = file.query_info('standard::type,standard::is-symlink', Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, null);
+        if (info.get_is_symlink() || info.get_file_type() !== Gio.FileType.REGULAR)
+            throw Error(_('Unsafe extension settings file'));
+        const [ok, bytes, etag] = file.load_contents(null);
+        if (!ok || !etag)
+            throw Error(_('Cannot read extension settings safely'));
+        const data = JSON.parse(ByteArray.toString(bytes));
+        const dir = Extension.getExtension(UUID).dir;
+        const template = Cinnamon.get_file_contents_utf8_sync(dir.get_child('settings-schema.json').get_path());
+        if (global.get_md5_for_string(template) !== NEW_SCHEMA || dir.get_child('settings-override.json').query_exists(null))
+            throw Error(_('Unrecognized settings schema; restore or migrate settings before enabling'));
+        if (migrateVisibility(data, JSON.parse(template))) {
+            // Compare the ETag, retain a backup, and replace only this extension's file.
+            const [written] = file.replace_contents(ByteArray.fromString(JSON.stringify(data, null, 2) + '\n'), etag, true, Gio.FileCreateFlags.PRIVATE, null);
+            if (!written)
+                throw Error(_('Cannot migrate extension settings safely'));
+        }
+        return;
+    }
+}
 // Use Cinnamon's per-extension translation domain; untranslated strings remain English.
 function init() {
     Gettext.bindtextdomain(UUID, GLib.get_home_dir() + '/.local/share/locale');
@@ -126,8 +188,10 @@ class Taskbar {
         this.folderItems = [];
         this.mru = [];
         this.focusSignal = 0;
+        this.editSignal = 0;
         this.focusRefresh = 0;
         this.nativeActors = new Set();
+        this.launcherStrips = new Map();
         this.stopped = false;
     }
     start() {
@@ -140,6 +204,7 @@ class Taskbar {
         if (typeof AppletManager.getAppletDefinition !== 'function' ||
             !Main.layoutManager._chrome || typeof Main.layoutManager._chrome.modifyActorParams !== 'function')
             throw Error(_('Required Cinnamon panel interfaces unavailable'));
+        prepareVisibilitySettings();
         this.settings = new Settings.ExtensionSettings(this, UUID);
         this.settings.bind('upper-height', 'upperHeight');
         this.settings.bind('show-titles', 'showTitles');
@@ -220,6 +285,14 @@ class Taskbar {
             }
             return Clutter.EVENT_PROPAGATE;
         });
+        this.editSignal = global.settings.connect('changed::panel-edit-mode', () => {
+            if (global.settings.get_boolean('panel-edit-mode')) {
+                try { this.hideRows(); }
+                catch (error) { this.stop(); global.logError(error); }
+            } else {
+                this.queueFocusRefresh();
+            }
+        });
         this.tick();
         this.timer = Mainloop.timeout_add(350, () => {
             try {
@@ -275,7 +348,7 @@ class Taskbar {
         }
         let wins = Array.from(new Set(pool)).filter(w => Main.isInteresting(w) && !w.is_skip_taskbar() && (this.allWorkspaces || w.is_on_all_workspaces() || w.get_workspace() === ws));
         wins.sort((a, b) => a.get_stable_sequence() - b.get_stable_sequence());
-        if (this.visibility === 'hidden' || (this.visibility !== 'always' && !wins.length)) {
+        if (this.visibility !== 'always' && !wins.length) {
             this.hideRows();
             return;
         }
@@ -406,16 +479,116 @@ class Taskbar {
             this.addWindow(w, tracker, width, upper, focus, style, radius);
         this.hideNative(panelId);
     }
+    // Read live native applet settings; never instantiate a second applet or
+    // write its preferences. Reconcile only the temporary actors we own.
+    nativeApplet(parts) {
+        const definition = AppletManager.getAppletDefinition({ real_uuid: parts[3], applet_id: parts[4] });
+        return definition && definition.applet;
+    }
+    launcherIds(applet, key) {
+        const ids = applet && applet.settings && applet.settings.getValue(key);
+        if (!Array.isArray(ids) || ids.some(id => typeof id !== 'string'))
+            throw Error(_('Cannot read native pinned applications safely'));
+        return ids;
+    }
+    clearLauncherStrip(source) {
+        const strip = this.launcherStrips.get(source);
+        if (!strip)
+            return;
+        this.launcherStrips.delete(source);
+        safely(() => strip.actor.destroy());
+    }
+    syncLaunchers(panelId, grouped) {
+        const used = new Set();
+        const existing = global.settings.get_strv('enabled-applets').map(entry => entry.split(':'))
+            .filter(p => p[0] === 'panel' + panelId && p[3] === 'panel-launchers@cinnamon.org');
+        if (grouped.length) {
+            for (const parts of existing) {
+                const applet = this.nativeApplet(parts);
+                if (!applet || !applet.actor)
+                    return false;
+                if (applet.actor.visible)
+                    for (const id of this.launcherIds(applet, 'launcherList'))
+                        used.add(id);
+            }
+        }
+        const desired = new Set();
+        for (const applet of grouped) {
+            const source = applet.actor;
+            if (!source.visible && !this.nativeActors.has(source))
+                continue;
+            const ids = this.launcherIds(applet, 'pinned-apps');
+            const apps = [];
+            const system = Cinnamon.AppSystem.get_default();
+            for (const id of ids) {
+                if (!id || used.has(id))
+                    continue;
+                const app = system.lookup_app(id);
+                if (!app)
+                    continue;
+                used.add(id);
+                apps.push([id, app]);
+            }
+            if (!apps.length)
+                continue;
+            const parent = source.get_parent();
+            if (!parent)
+                return false;
+            if (typeof parent.insert_child_below !== 'function')
+                throw Error(_('Native launcher placement unavailable'));
+            const size = applet.getPanelIconSize(St.IconType.FULLCOLOR);
+            if (!Number.isFinite(size) || size <= 0)
+                throw Error(_('Native launcher icon size unavailable'));
+            const signature = JSON.stringify([size, global.ui_scale, apps.map(([id]) => id)]);
+            desired.add(source);
+            const current = this.launcherStrips.get(source);
+            if (current && current.signature === signature && current.actor.get_parent() === parent) {
+                if (source.get_previous_sibling() !== current.actor)
+                    parent.set_child_below_sibling(current.actor, source);
+                continue;
+            }
+            this.clearLauncherStrip(source);
+            const actor = new St.BoxLayout({ style_class: 'panel-launchers', reactive: false, y_expand: true });
+            // Own the strip before any child is created or inserted.
+            this.launcherStrips.set(source, { actor, signature });
+            for (const [id, app] of apps) {
+                const button = new St.Button({ style_class: 'launcher', reactive: true, can_focus: true,
+                    track_hover: true, y_align: St.Align.MIDDLE, accessible_name: app.get_name() });
+                actor.add_child(button);
+                button.set_child(app.create_icon_texture(size));
+                // Tooltip owns its own actor-destroy handler in Cinnamon.
+                new Tooltips.PanelItemTooltip({ actor: button }, app.get_name(), St.Side.BOTTOM);
+                button.connect('clicked', () => safely(() => app.open_new_window(-1)));
+            }
+            parent.insert_child_below(actor, source);
+        }
+        for (const source of this.launcherStrips.keys())
+            if (!desired.has(source))
+                this.clearLauncherStrip(source);
+        return true;
+    }
     // Restore only actors this instance actually hid; an initially hidden
     // applet belongs to another owner and must remain hidden on disable.
     hideNative(panelId) {
-        // Resolve only stock window lists on the selected panel. Do not
-        // hide unrelated applets or touch enabled-applets in GSettings.
-        const actors = new Set();
+        const actors = new Set(), grouped = [];
         for (const parts of tasklistDefinitions(panelId)) {
-            const definition = AppletManager.getAppletDefinition({ real_uuid: parts[3], applet_id: parts[4] });
-            if (definition && definition.applet && definition.applet.actor)
-                actors.add(definition.applet.actor);
+            const applet = this.nativeApplet(parts);
+            if (!applet || !applet.actor) {
+                if (parts[3] === 'grouped-window-list@cinnamon.org') {
+                    this.hideRows();
+                    return;
+                }
+                continue;
+            }
+            actors.add(applet.actor);
+            if (parts[3] === 'grouped-window-list@cinnamon.org')
+                grouped.push(applet);
+        }
+        // Prepare launchers before hiding the source actor. On failure stop()
+        // restores the native layout and removes every owned temporary strip.
+        if (!this.syncLaunchers(panelId, grouped)) {
+            this.hideRows();
+            return;
         }
         for (const actor of this.nativeActors) {
             if (!actors.has(actor)) {
@@ -431,6 +604,8 @@ class Taskbar {
         }
     }
     restoreNative() {
+        for (const source of this.launcherStrips.keys())
+            this.clearLauncherStrip(source);
         for (const actor of this.nativeActors)
             safely(() => actor.show());
         this.nativeActors.clear();
@@ -697,7 +872,7 @@ class Taskbar {
             return;
         this.stopped = true;
         this.restoreNative();
-        for (const [key, owner] of [['focusSignal', global.display], ['stageSignal', global.stage]]) {
+        for (const [key, owner] of [['focusSignal', global.display], ['stageSignal', global.stage], ['editSignal', global.settings]]) {
             if (this[key])
                 safely(() => owner.disconnect(this[key]));
             this[key] = 0;

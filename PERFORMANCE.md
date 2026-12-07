@@ -73,3 +73,7 @@ The v0.2.3 workaround releases the extension-owned menu item's retained parent s
 v0.2.3 was accepted for the private development repository after local regression checks, installation integrity, live manual desktop acceptance and performance testing. The internal preferred lifecycle target of less than 0.500 MiB was narrowly missed by 0.009 MiB; ECP-PERF-001 remains mitigated, with residual growth under observation. These internal thresholds are not official Cinnamon requirements.
 
 Measurements include the entire Cinnamon process, not extension-specific allocations. Garbage collection, allocator retention, graphics resources, hidden native applets, background activity and different session baselines can influence results. Only one extended run per version is available; no statistical confidence interval or cross-device validation is claimed. Idle measurements do not establish active workload performance, long-term memory stability or absence of leaks. Further testing should cover window switching, window-count scaling, prolonged use and clean standalone installation. Public distribution and independent review remain pending.
+
+## v0.2.4 candidate
+
+The temporary launcher strip and visibility migration require fresh live acceptance. The numbers above apply only to v0.2.2 and v0.2.3; repeat idle and lifecycle measurements on both separate-launcher and default Grouped Window List profiles.

@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Enhanced Cinnamon Panel 0.2.3\n"
+"Project-Id-Version: Enhanced Cinnamon Panel 0.2.4\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -9,7 +9,7 @@ msgstr ""
 msgid "%"
 msgstr ""
 
-#: extension.js:633
+#: extension.js:808
 msgid "Activate"
 msgstr ""
 
@@ -27,10 +27,6 @@ msgstr ""
 
 #: settings-schema.json:allow-overlap
 msgid "Allow raised buttons to overlap windows"
-msgstr ""
-
-#: settings-schema.json:visibility
-msgid "Always hidden"
 msgstr ""
 
 #: settings-schema.json:visibility
@@ -73,6 +69,18 @@ msgstr ""
 msgid "Button spacing"
 msgstr ""
 
+#: extension.js:69
+msgid "Cannot migrate extension settings safely"
+msgstr ""
+
+#: extension.js:59
+msgid "Cannot read extension settings safely"
+msgstr ""
+
+#: extension.js:491
+msgid "Cannot read native pinned applications safely"
+msgstr ""
+
 #: settings-schema.json:content-alignment
 msgid "Center"
 msgstr ""
@@ -81,7 +89,7 @@ msgstr ""
 msgid "Classic"
 msgstr ""
 
-#: extension.js:642
+#: extension.js:817
 msgid "Close"
 msgstr ""
 
@@ -93,7 +101,7 @@ msgstr ""
 msgid "Customize spacing, rounding and elevation (otherwise use style defaults)"
 msgstr ""
 
-#: extension.js:135
+#: extension.js:199
 msgid "Disable the old Enhanced Cinnamon Panel extension first"
 msgstr ""
 
@@ -105,7 +113,7 @@ msgstr ""
 msgid "Enhanced Cinnamon Panel"
 msgstr ""
 
-#: extension.js:653
+#: extension.js:828
 msgid "Enhanced Panel Settings"
 msgstr ""
 
@@ -153,6 +161,10 @@ msgstr ""
 msgid "Inactive folder color"
 msgstr ""
 
+#: extension.js:28 extension.js:33 extension.js:38
+msgid "Invalid extension preference"
+msgstr ""
+
 #: settings-schema.json:content-alignment
 msgid "Left"
 msgstr ""
@@ -165,7 +177,7 @@ msgstr ""
 msgid "Manila Folder Theme"
 msgstr ""
 
-#: extension.js:635
+#: extension.js:810
 msgid "Maximize"
 msgstr ""
 
@@ -177,12 +189,20 @@ msgstr ""
 msgid "Minimal"
 msgstr ""
 
-#: extension.js:634
+#: extension.js:809
 msgid "Minimize"
 msgstr ""
 
 #: settings-schema.json:folder-stacking
 msgid "Most recently used folder in front"
+msgstr ""
+
+#: extension.js:541
+msgid "Native launcher icon size unavailable"
+msgstr ""
+
+#: extension.js:538
+msgid "Native launcher placement unavailable"
 msgstr ""
 
 #: settings-schema.json:appearance
@@ -201,11 +221,11 @@ msgstr ""
 msgid "Recent folders at standard height"
 msgstr ""
 
-#: extension.js:142
+#: extension.js:206
 msgid "Required Cinnamon panel interfaces unavailable"
 msgstr ""
 
-#: extension.js:139
+#: extension.js:203
 msgid "Requires one always-visible bottom panel on one monitor"
 msgstr ""
 
@@ -237,15 +257,23 @@ msgstr ""
 msgid "Text size"
 msgstr ""
 
-#: extension.js:137
+#: extension.js:201
 msgid "This release supports X11 sessions only"
 msgstr ""
 
-#: extension.js:635
+#: extension.js:810
 msgid "Unmaximize"
 msgstr ""
 
-#: extension.js:564
+#: extension.js:21 extension.js:64
+msgid "Unrecognized settings schema; restore or migrate settings before enabling"
+msgstr ""
+
+#: extension.js:56
+msgid "Unsafe extension settings file"
+msgstr ""
+
+#: extension.js:739
 msgid "Untitled"
 msgstr ""
 

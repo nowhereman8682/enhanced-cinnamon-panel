@@ -8,7 +8,7 @@ Enhanced Cinnamon Panel is a customizable raised window list for the Cinnamon de
 
 *Enhanced Cinnamon Panel v0.2.3 — Manila Folder styling on Linux Mint 22.3.*
 
-**Development status:** v0.2.3 is a privately tested development baseline. Public distribution and independent review are still pending.
+**Development status:** v0.2.4 is a compatibility candidate; v0.2.3 is the previously accepted private baseline. Live testing of v0.2.4, public distribution and independent review are pending. The screenshot shows v0.2.3; media assets are maintained separately in the repository.
 
 ### Manila Folder in action
 
@@ -23,7 +23,8 @@ Enhanced Cinnamon Panel is a customizable raised window list for the Cinnamon de
 - Overlapping folder tabs with most-recently-used paint order, without rearranging button positions.
 - Customizable colors, geometry, dimensions, icon and text alignment, and optional height tiers.
 - Active window highlighting, window activation, minimization and context menus.
-- Configurable taskbar visibility and reversible native window-list hiding.
+- Two visibility modes: Always visible and Hide when empty, with reversible native window-list hiding.
+- Temporary lower-panel launchers mirror the Grouped Window List pinned applications while the enhanced row is visible (v0.2.4 candidate).
 - No advertising, telemetry or runtime AI service dependency.
 
 ## Appearance presets
@@ -50,17 +51,17 @@ From the source root, run `bash tools/build-standalone.sh`. Extract the resultin
 
 ### Debian package
 
-From the source root, run `bash build.sh` as an ordinary user. The build creates `packages/enhanced-cinnamon-panel_0.2.3_all.deb`. Review the package and install it using your package manager, for example `sudo apt install ./packages/enhanced-cinnamon-panel_0.2.3_all.deb`. Enable the extension through Cinnamon Extensions. No external build framework is required.
+From the source root, run `bash build.sh` as an ordinary user. The build creates `packages/enhanced-cinnamon-panel_0.2.4_all.deb`. Review the package and install it using your package manager, for example `sudo apt install ./packages/enhanced-cinnamon-panel_0.2.4_all.deb`. Enable the extension through Cinnamon Extensions. No external build framework is required.
 
 ### Upgrading from 0.2.x
 
-Back up your configuration and disable the existing extension before upgrading. Read [MIGRATION.md](MIGRATION.md) before changing the legacy UUID to `enhanced-panel@nowhereman8682`. Restart Cinnamon after replacing installed files, then enable only the intended extension UUID.
+Back up every affected user profile, close extension settings windows, and disable the existing extension before upgrading. **Before opening extension settings or restarting after installing v0.2.4, run `python3 tools/migrate-settings.py --upgrade-visibility` as each desktop user from the extracted source (or standalone UUID directory).** This prevents Cinnamon 6.6.9 schema upgrade checks from resetting valid numeric endpoints. A logged-out user can run the migration under their own account. See [MIGRATION.md](MIGRATION.md) for details and rollback. Restart Cinnamon, then enable only the intended extension UUID.
 
 ## Configuration and operation
 
 Use Cinnamon System Settings > Extensions to enable, disable and configure the extension. The lower panel context menu also offers Enhanced Panel Settings when available.
 
-The extension temporarily hides the stock Window List and Grouped Window List actors on the selected panel, **without removing their applet definitions or configuration files**. Native applets continue running while hidden, including integrated pinned launchers. The original actors are shown when the enhanced taskbar is hidden, in panel edit mode, on unsupported configuration changes, on handled runtime failure and on normal disable. A Cinnamon restart recreates native applets from unchanged settings. A crash or interference from other extensions may affect behavior; restart Cinnamon if needed.
+The extension temporarily hides the stock Window List and Grouped Window List actors on the selected panel, **without removing their applet definitions or configuration files**. Native applets continue running while hidden. On a supported profile with Grouped Window List, the extension mirrors the native pinned applications into a temporary launcher strip in the same panel zone. Existing visible Panel Launchers are retained, and matching desktop IDs are not duplicated. Buttons launch applications via Cinnamon; running-window management stays in the upper row. Edit pinned applications using the native applet while the extension is disabled; dragging and custom launcher context menus are not implemented for the temporary strip. The original actors are shown when the enhanced taskbar is hidden, in panel edit mode, on unsupported configuration changes, on handled runtime failure and on normal disable. A Cinnamon restart recreates native applets from unchanged settings. A crash or interference from other extensions may affect behavior; restart Cinnamon if needed.
 
 ## Performance
 
@@ -79,12 +80,12 @@ Lifecycle memory retention decreased by approximately 79.6%. Both releases compl
 
 - Only the tested configuration described above is supported.
 - Cinnamon private APIs are version-sensitive; the v0.2.3 menu cleanup is a targeted workaround for upstream [issue #13956](https://github.com/linuxmint/cinnamon/issues/13956).
-- A 350 ms maintenance check remains in use. Native applets continue to consume resources while hidden.
+- A 350 ms maintenance check remains in use, including launcher reconciliation. Native applets continue to consume resources while hidden. v0.2.4 live launcher and performance acceptance remain pending.
 - Active workload, scalability, extended-session, accessibility and clean-profile standalone tests remain outstanding.
 
 ## Upgrade from 0.1.x (important)
 
-Earlier versions removed native taskbar applets from GSettings. Before installing, back up the installed extension, all relevant user configuration directories, the legacy `original.json` snapshot, and Cinnamon panel settings. Disable the old extension. Install 0.2.3, restart Cinnamon, and **while the extension is disabled**, use Cinnamon Applets to add a native Window List or Grouped Window List if missing. Alternatively, run `enhanced-cinnamon-panel recover-legacy` to restore one native list from the old snapshot, preserving other applets and panel height. This explicit operation validates the saved instance and configuration destinations, skips unrelated paths, and never overwrites existing configuration files. It does not restore an entire historical layout. If no suitable record exists or an instance ID conflicts, add the applet manually. Leave the snapshot intact. Confirm the native list is visible before enabling 0.2.3. Do not use the old `recover --force` procedure. The new utility does not support forced full-layout recovery.
+Earlier versions removed native taskbar applets from GSettings. Before installing, back up the installed extension, all relevant user configuration directories, the legacy `original.json` snapshot, and Cinnamon panel settings. Disable the old extension. Install 0.2.4, follow the settings migration procedure, restart Cinnamon, and **while the extension is disabled**, use Cinnamon Applets to add a native Window List or Grouped Window List if missing. Alternatively, run `enhanced-cinnamon-panel recover-legacy` to restore one native list from the old snapshot, preserving other applets and panel height. This explicit operation validates the saved instance and configuration destinations, skips unrelated paths, and never overwrites existing configuration files. It does not restore an entire historical layout. If no suitable record exists or an instance ID conflicts, add the applet manually. Leave the snapshot intact. Confirm the native list is visible before enabling 0.2.4. Do not use the old `recover --force` procedure. The new utility does not support forced full-layout recovery.
 
 ## Optional commands
 
@@ -95,11 +96,11 @@ Earlier versions removed native taskbar applets from GSettings. Before installin
 - `enhanced-cinnamon-panel settings`: open native extension settings.
 - `enhanced-cinnamon-panel status`: show settings (optional xprop diagnostics if available).
 
-Run as the desktop user, never with sudo. Normal extension operation does not change the native panel configuration, write recovery files, or access the network.
+Run as the desktop user, never with sudo. Normal extension operation does not change native panel configuration or access the network. The one-time visibility migration writes only this extension’s settings and a backup.
 
 ## Development and roadmap
 
-The immediate goals are active workload and scalability testing, extended-session testing, clean standalone installation, final attribution review and independent technical review. A public beta and official Cinnamon Spices submission are planned, subject to satisfactory results. Native Cinnamon integration is a long-term aspiration, not an approved upstream proposal.
+The immediate goals are v0.2.4 clean-profile launcher and visibility migration verification, regression testing, active workload and scalability testing, extended-session testing, clean standalone installation, final attribution review and independent technical review. A public beta and official Cinnamon Spices submission are planned, subject to satisfactory results. Native Cinnamon integration is a long-term aspiration, not an approved upstream proposal.
 
 See [DEVELOPMENT.md](https://github.com/nowhereman8682/enhanced-cinnamon-panel/blob/main/DEVELOPMENT.md) for architecture, build commands and regression tests. JavaScript mocks and Python unit tests complement, but do not replace, real desktop tests.
 

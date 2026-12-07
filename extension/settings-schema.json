@@ -9,8 +9,7 @@
     "default": "automatic",
     "options": {
       "Hide when empty": "automatic",
-      "Always visible": "always",
-      "Always hidden": "hidden"
+      "Always visible": "always"
     }
   },
   "all-workspaces": {

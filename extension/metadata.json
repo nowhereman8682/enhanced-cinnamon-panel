@@ -2,7 +2,7 @@
     "uuid": "enhanced-panel@nowhereman8682",
     "name": "Enhanced Cinnamon Panel",
     "description": "Customizable raised taskbar for Cinnamon 6.6",
-    "version": "0.2.3",
+    "version": "0.2.4",
     "cinnamon-version": [
         "6.6"
     ],

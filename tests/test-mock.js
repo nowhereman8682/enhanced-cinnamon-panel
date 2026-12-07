@@ -44,12 +44,20 @@ class Actor {
     }
     destroy() {
         this.dead = true;
+        for (const child of this.children.slice()) child.destroy();
+        if (this.parent) this.parent.children = this.parent.children.filter(x => x !== this);
+        this.parent = null;
     }
     add_child(a) {
         this.children.push(a);
+        a.parent = this;
     }
+    get_parent() { return this.parent || null; }
+    get_previous_sibling() { return this.parent ? this.parent.children[this.parent.children.indexOf(this) - 1] : null; }
+    insert_child_below(a, b) { this.children.splice(this.children.indexOf(b), 0, a); a.parent = this; }
+    set_child_below_sibling(a, b) { this.children = this.children.filter(x => x !== a); this.insert_child_below(a, b); }
     set_child(a) {
-        this.children = [a];
+        this.children = [a]; a.parent = this;
     }
     set_child_above_sibling(a, b) {
         this.children = this.children.filter(x => x !== a);
@@ -136,7 +144,10 @@ let main = {
             return panel;
         } }
 };
+let editCallback = null;
 let settings = {
+    connect: (signal, cb) => { assert.equal(signal, 'changed::panel-edit-mode'); editCallback = cb; return 7; },
+    disconnect: id => { assert.equal(id, 7); editCallback = null; },
     get_boolean: k => !!state[k],
     get_strv: k => state[k],
     set_strv: (k, v) => {
@@ -146,6 +157,11 @@ let settings = {
 };
 let schema = JSON.parse(fs.readFileSync(__dirname + '/../extension/settings-schema.json', 'utf8'));
 let nativeActor = new Actor();
+let nativeZone = new Actor(); nativeZone.add_child(nativeActor);
+let pinned = [], separatePins = [], launches = [], available = ['nemo.desktop', 'firefox.desktop', 'org.gnome.Terminal.desktop'];
+let separateActor = new Actor(); nativeZone.add_child(separateActor);
+let groupedApplet = { actor: nativeActor, settings: {getValue: () => pinned}, getPanelIconSize: () => 22 };
+let separateApplet = { actor: separateActor, settings: {getValue: () => separatePins} };
 let boundDomain = null;
 let translations = {};
 let imports = {
@@ -157,6 +173,7 @@ let imports = {
         St: {
             Align: { START: 0, MIDDLE: 1, END: 2 },
             Side: { BOTTOM: 7 },
+            IconType: { FULLCOLOR: 1 },
             Widget: Actor,
             BoxLayout: Actor,
             Bin: Actor,
@@ -174,7 +191,8 @@ let imports = {
             },
             ActorAlign: { START: 0, CENTER: 1, END: 2, FILL: 3 }
         },
-        Cinnamon: { WindowTracker: { get_default: () => ({ get_window_app: () => null }) } },
+        Gio: { file_new_for_path: () => ({query_exists: () => false}) },
+        Cinnamon: { AppSystem: {get_default: () => ({lookup_app: id => available.includes(id) ? {get_name: () => id, create_icon_texture: size => new Actor({id, size}), open_new_window: () => launches.push(id)} : null})}, WindowTracker: { get_default: () => ({ get_window_app: () => null }) } },
         Meta: {},
         Pango: { EllipsizeMode: { END: 0 } },
         GLib: {
@@ -187,7 +205,9 @@ let imports = {
     },
     ui: {
         main,
-        appletManager: { getAppletDefinition: () => ({ applet: { actor: nativeActor } }) },
+        extension: {},
+        appletManager: { getAppletDefinition: ({real_uuid}) => ({ applet: real_uuid === 'grouped-window-list@cinnamon.org' ? groupedApplet : real_uuid === 'panel-launchers@cinnamon.org' ? separateApplet : { actor: nativeActor } }) },
+        tooltips: { PanelItemTooltip: class { constructor(item, name) { item.actor.tooltip = name; } } },
         settings: { ExtensionSettings: class {
                 constructor(target) {
                     this.target = target;
@@ -342,7 +362,7 @@ run('instance.visibility="always"');
 timer();
 assert.equal(frame.a.visible, true);
 assert.equal(reserve.p.affectsStruts, true);
-run('instance.visibility="hidden"');
+run('instance.visibility="automatic"');
 timer();
 assert.equal(frame.a.visible, false);
 assert.equal(reserve.p.affectsStruts, false);
@@ -544,9 +564,10 @@ nativeActor.show();
 let nativeSaved = JSON.stringify(state['enabled-applets']);
 run('enable()');
 assert.equal(nativeActor.visible, false);
-run('instance.visibility="hidden"');
-timer();
+run('instance.visibility="automatic"');
+wins = []; timer();
 assert.equal(nativeActor.visible, true);
+wins = [w];
 run('instance.visibility="always"');
 timer();
 assert.equal(nativeActor.visible, false);
@@ -643,3 +664,94 @@ assert.equal(parentMenu._signals.records.length, 1);
 assert.equal(registered.length, 0);
 assert.equal(nativeActor.visible, true);
 console.log('PASS: 100 menu lifecycle cycles, sibling signal preservation and partial insertion failure (mocked)');
+
+// Default clean profile: native pinned applications are mirrored without writes.
+state['enabled-applets'] = ['panel7:left:2:grouped-window-list@cinnamon.org:2'];
+const groupedSaved = JSON.stringify(state['enabled-applets']);
+pinned = ['nemo.desktop', 'firefox.desktop', 'org.gnome.Terminal.desktop', 'firefox.desktop', 'missing.desktop'];
+wins = [w];
+run('enable()');
+const strip = () => run('Array.from(instance.launcherStrips.values())[0]?.actor');
+const ids = () => strip().children.map(b => b.children[0].id);
+assert.deepEqual(Array.from(ids()), available);
+assert.equal(nativeActor.visible, false);
+assert.equal(strip().get_parent(), nativeZone);
+assert.equal(nativeActor.get_previous_sibling(), strip());
+strip().children[1].signals.clicked();
+assert.deepEqual(launches, ['firefox.desktop']);
+let oldStrip = strip(); timer(); assert.equal(strip(), oldStrip);
+pinned = ['org.gnome.Terminal.desktop', 'nemo.desktop']; timer();
+assert(oldStrip.dead); assert.deepEqual(Array.from(ids()), pinned);
+state['enabled-applets'].push('panel7:left:1:panel-launchers@cinnamon.org:3');
+separatePins = ['nemo.desktop']; timer();
+assert.deepEqual(Array.from(ids()), ['org.gnome.Terminal.desktop']);
+assert.equal(separateActor.visible, true);
+state['panel-edit-mode'] = true; editCallback();
+assert.equal(strip(), undefined); assert.equal(nativeActor.visible, true);
+state['panel-edit-mode'] = false; timer(); assert(strip());
+pinned = []; timer(); assert.equal(strip(), undefined);
+pinned = ['missing.desktop']; timer(); assert.equal(strip(), undefined);
+pinned = ['firefox.desktop']; timer(); assert(strip());
+wins = []; timer(); assert.equal(strip(), undefined); assert.equal(nativeActor.visible, true);
+wins = [w]; timer(); assert(strip());
+run('disable()'); assert.equal(nativeActor.visible, true); assert.equal(nativeZone.children.length, 2);
+state['enabled-applets'] = JSON.parse(groupedSaved);
+for (let i = 0; i < 100; i++) {
+    run('enable()'); assert(strip()); run('disable()');
+    assert.equal(nativeZone.children.length, 2); assert.equal(nativeActor.visible, true); assert.equal(editCallback, null);
+}
+const insertLauncher = nativeZone.insert_child_below;
+nativeZone.insert_child_below = function(a,b) { insertLauncher.call(this,a,b); throw Error('launcher insertion failure'); };
+assert.throws(() => run('enable()'), /launcher insertion failure/);
+nativeZone.insert_child_below = insertLauncher;
+assert.equal(nativeZone.children.length, 2); assert.equal(nativeActor.visible, true);
+assert.equal(JSON.stringify(state['enabled-applets']), groupedSaved);
+console.log('PASS: pinned launcher order, live updates, duplicates, missing apps, edit mode, 100 cycles and insertion failure (mocked)');
+// Verify the exact one-setting migration, including boundary values.
+assert.deepEqual(Object.values(schema.visibility.options), ['automatic', 'always']);
+const oldData = JSON.parse(JSON.stringify(schema));
+for (const item of Object.values(oldData)) if ('default' in item) item.value = item.default;
+context.migrationSchema = schema;
+oldData.__md5__ = '3540cb2f91b8153d175c841d4a7e8fdf';
+oldData.visibility.options['Always hidden'] = 'hidden'; oldData.visibility.value = 'hidden';
+oldData['upper-height'].value = 48; oldData.spacing.value = 0;
+context.migrationData = oldData;
+assert.equal(run('migrateVisibility(migrationData, migrationSchema)'), true);
+assert.equal(oldData.visibility.value, 'automatic'); assert.equal(oldData['upper-height'].value, 48); assert.equal(oldData.spacing.value, 0);
+assert.equal(run('migrateVisibility(migrationData, migrationSchema)'), false);
+assert.throws(() => run('migrateVisibility({__md5__: "unknown"})'));
+console.log('PASS: obsolete visibility migration and numeric boundary preservation (mocked)');
+// Exercise the migration file adapter with an ETag and a retained backup.
+const template = fs.readFileSync(__dirname + '/../extension/settings-schema.json', 'utf8');
+const oldFileData = JSON.parse(JSON.stringify(schema));
+for (const item of Object.values(oldFileData)) if ('default' in item) item.value = item.default;
+oldFileData.__md5__ = '3540cb2f91b8153d175c841d4a7e8fdf';
+oldFileData.visibility.options['Always hidden'] = 'hidden'; oldFileData.visibility.value = 'hidden';
+oldFileData['folder-gap'].value = 0; oldFileData['rail-opacity'].value = 100;
+let currentFile = JSON.stringify(oldFileData), savedFile = null, writes = 0, simulateSymlink = false;
+let fileMock = {
+    query_exists: () => true,
+    query_info: () => ({get_is_symlink: () => simulateSymlink, get_file_type: () => 1}),
+    load_contents: () => [true, currentFile, 'expected-etag'],
+    replace_contents: (raw, etag, backup, flags) => {
+        assert.equal(etag, 'expected-etag'); assert.equal(backup, true); assert.equal(flags, 1);
+        savedFile = currentFile; currentFile = raw; writes++; return [true, 'new-etag'];
+    }
+};
+imports.gi.Gio = imports.gi.Gio || {};
+Object.assign(imports.gi.Gio, {file_new_for_path: () => fileMock, FileQueryInfoFlags: {NOFOLLOW_SYMLINKS: 1}, FileType: {REGULAR: 1}, FileCreateFlags: {PRIVATE: 1}});
+imports.gi.Cinnamon.get_file_contents_utf8_sync = () => template;
+imports.ui.extension = imports.ui.extension || {};
+// The extension module was imported before the test; initialize the stub in place.
+context.global.get_md5_for_string = text => require('crypto').createHash('md5').update(text).digest('hex');
+imports.byteArray.fromString = text => text;
+imports.ui.extension.getExtension = () => ({dir: {get_child: name => ({get_path: () => name, query_exists: () => false})}});
+run('prepareVisibilitySettings()');
+assert.equal(writes, 1);
+assert.equal(JSON.parse(savedFile).visibility.value, 'hidden');
+assert.equal(JSON.parse(currentFile).visibility.value, 'automatic');
+assert.equal(JSON.parse(currentFile)['folder-gap'].value, 0);
+assert.equal(JSON.parse(currentFile)['rail-opacity'].value, 100);
+run('prepareVisibilitySettings()'); assert.equal(writes, 1);
+simulateSymlink = true; assert.throws(() => run('prepareVisibilitySettings()'), /Unsafe/); assert.equal(writes, 1);
+console.log('PASS: settings file migration, ETag, backup, idempotence and unsafe file rejection (mocked)');

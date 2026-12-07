@@ -78,3 +78,82 @@ class MigrationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.migrate()
         self.assertEqual(other.read_text(), 'untouched')
+
+    def old_data(self, visibility='hidden'):
+        self.data['__md5__'] = mod.OLD_SCHEMA
+        self.data['visibility']['options']['Always hidden'] = 'hidden'
+        self.data['visibility']['value'] = visibility
+        for index, item in enumerate(self.data.values()):
+            if isinstance(item, dict) and 'min' in item:
+                item['value'] = item['min'] if index % 2 else item['max']
+        return self.data
+
+    def test_old_uuid_to_new_schema(self):
+        before = self.old_data()
+        self.migrate()
+        after = json.loads(self.dest.read_bytes())
+        self.assertEqual(after['visibility']['value'], 'automatic')
+        self.assertEqual(after['visibility']['options'], {'Hide when empty': 'automatic', 'Always visible': 'always'})
+        self.assertEqual(after['__md5__'], mod.NEW_SCHEMA)
+        self.assertEqual(json.loads(self.src.read_bytes()), before)
+        for key in before:
+            if key not in ('visibility', '__md5__'):
+                self.assertEqual(before[key], after[key])
+        self.assertIn('already exists', self.migrate())
+
+    def test_in_place_upgrade_backup_and_idempotence(self):
+        self.old_data()
+        self.src.write_text(json.dumps(self.data))
+        raw = self.src.read_bytes()
+        backups = self.root / 'backups'
+        self.assertIn('safe visibility upgrade', mod.upgrade_visibility(self.src, self.schema, backups, check=True))
+        self.assertEqual(self.src.read_bytes(), raw)
+        self.assertFalse(backups.exists())
+        self.assertIn('all other values preserved', mod.upgrade_visibility(self.src, self.schema, backups))
+        self.assertEqual(len(list(backups.iterdir())), 1)
+        self.assertEqual(next(backups.iterdir()).read_bytes(), raw)
+        updated = self.src.read_bytes()
+        self.assertEqual(json.loads(updated)['visibility']['value'], 'automatic')
+        self.assertIn('already match', mod.upgrade_visibility(self.src, self.schema, backups))
+        self.assertEqual(self.src.read_bytes(), updated)
+        self.assertEqual(len(list(backups.iterdir())), 1)
+
+    def test_retained_visibility_modes(self):
+        for mode in ('always', 'automatic'):
+            self.old_data(mode)
+            updated = json.loads(mod.migrated_bytes(json.dumps(self.data).encode(), self.schema))
+            self.assertEqual(updated['visibility']['value'], mode)
+
+    def test_upgrade_rejects_bad_numeric_value(self):
+        self.old_data()
+        self.data['upper-height']['value'] = 1000
+        self.src.write_text(json.dumps(self.data))
+        raw = self.src.read_bytes()
+        with self.assertRaises(ValueError):
+            mod.upgrade_visibility(self.src, self.schema, self.root / 'backups')
+        self.assertEqual(self.src.read_bytes(), raw)
+        self.assertFalse((self.root / 'backups').exists())
+
+    def test_upgrade_rejects_symlink(self):
+        self.old_data()
+        other = self.root / 'other'
+        other.write_text(json.dumps(self.data))
+        self.src.symlink_to(other)
+        with self.assertRaises(ValueError):
+            mod.upgrade_visibility(self.src, self.schema, self.root / 'backups')
+
+    def test_fresh_profile(self):
+        self.assertIn('fresh profile', mod.upgrade_visibility(self.src, self.schema, self.root / 'backups'))
+        self.assertFalse(self.src.exists())
+
+    def test_current_schema_rejects_obsolete_option(self):
+        self.data['visibility']['options']['Always hidden'] = 'hidden'
+        self.src.write_text(json.dumps(self.data))
+        with self.assertRaises(ValueError):
+            mod.upgrade_visibility(self.src, self.schema, self.root / 'backups')
+
+    def test_upgrade_refuses_concurrent_change(self):
+        self.src.write_text('changed')
+        with self.assertRaises(RuntimeError):
+            mod.atomic_write(self.src, b'new', expected=b'old')
+        self.assertEqual(self.src.read_text(), 'changed')
