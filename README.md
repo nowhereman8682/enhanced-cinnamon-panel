@@ -117,3 +117,13 @@ Maintained by **nowhereman8682**. GPL-2.0-or-later is the approved license for m
 Development is human-directed and extensively AI-assisted. Feature requirements, design decisions, release approvals and practical desktop testing are human-directed. Independent human technical review remains outstanding. No AI services are required at runtime.
 
 Enhanced Cinnamon Panel is an independent project, not officially affiliated with or endorsed by Cinnamon or Linux Mint. The screenshot depicts the Linux Mint website in Firefox for demonstration; third-party names, logos and imagery retain their respective rights.
+
+## Optional diagnostics toolkit
+
+A standalone experimental [diagnostics toolkit](diagnostics/)
+is available for users who wish to independently measure
+idle performance, lifecycle memory retention and extension stability.
+
+See [historical benchmark results](diagnostics/benchmarks/)
+and the [testing methodology](diagnostics/METHODOLOGY.md).
+The toolkit is not required for normal extension use.

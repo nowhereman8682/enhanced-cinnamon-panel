@@ -1,0 +1,3 @@
+# Privacy
+
+No telemetry, network calls or automatic uploads. Completed reports include toolkit and installed metadata version, Cinnamon version, kernel release, architecture, logical CPU count, session type, benchmark parameters, metrics and integrity status. They omit usernames, hostname, absolute paths, PIDs, precise timestamps, window titles and native configuration values. Custom version strings and environment metadata can still be identifying; review before sharing. Terminal errors may include paths and other local details. Recovery journal stores the actual enabled-extension list locally with restrictive permissions; never publish it. Temporary diagnostic settings may remain locally. Do not publish raw private historical logs.
