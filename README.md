@@ -6,9 +6,9 @@ Enhanced Cinnamon Panel is a customizable raised window list for the Cinnamon de
 
 ![Enhanced Cinnamon Panel with Manila Folder taskbar on Linux Mint](docs/screenshots/enhanced-cinnamon-panel.png)
 
-*Enhanced Cinnamon Panel v0.2.3 — Manila Folder styling on Linux Mint 22.3.*
+*Enhanced Cinnamon Panel v0.2.5 — Manila Folder styling on Linux Mint 22.3.*
 
-**Development status:** v0.2.5 is an appearance and defaults candidate; v0.2.3 is the previously accepted private baseline. Full desktop acceptance, public distribution and independent review are pending. The screenshot shows v0.2.3; media assets are maintained separately in the repository.
+**Development status:** v0.2.5 is an appearance and defaults candidate; v0.2.3 is the previously accepted private baseline. Full desktop acceptance, public distribution and independent review are pending. The screenshot shows v0.2.5; media assets are maintained separately in the repository.
 
 ### Manila Folder in action
 
