@@ -1,51 +1,65 @@
 # Source Provenance and Licensing
 
-## Project Origin and Development History
+## Project Origin
 
 Enhanced Cinnamon Panel originated independently through
 development discussions within ChatGPT.
 
 The project was developed through iterative, human-directed
-and extensively AI-assisted development sessions. The
-maintainer established the functional requirements,
-appearance, usability objectives, development priorities
-and release approval criteria, and conducted live desktop
-testing.
+and extensively AI-assisted development sessions.
 
-No pre-existing Cinnamon extension or third-party
-application has been identified as the project's original
-codebase.
+Functional requirements, appearance, usability objectives,
+development priorities, release criteria and live desktop
+testing were directed by the project maintainer.
 
-The application interfaces with system-provided Cinnamon
-and Linux libraries. No third-party libraries are
-intentionally bundled with the extension.
+No pre-existing Cinnamon extension or third-party application
+has been identified as the project's original codebase.
 
-## Licensing
+## Licensing and Attribution
+
+- **Maintainer:** nowhereman8682
+- **Sole human contributor:** nowhereman8682
+- **License:** GPL-2.0-or-later
+
+All copyrightable contributions by the project maintainer
+are licensed under GPL-2.0-or-later.
 
 The project is distributed under GPL-2.0-or-later to the
-extent that the project holds the applicable licensing
-rights.
+extent that the applicable licensing rights are held.
 
-**Maintainer:** nowhereman8682
+The full license text is included with the source code
+and distributed extension.
 
-The maintainer confirmed on December 7, 2026, that they
-are the sole human contributor and explicitly authorize
-distribution of their contributions under GPL-2.0-or-later.
+## Artificial Intelligence Assistance
 
-AI assistance was used for source code generation,
-implementation, debugging, documentation, packaging and
-test development. No AI service is required during normal
-application operation.
+ChatGPT was used for source code generation, implementation,
+debugging, documentation, packaging and test development.
+
+Development priorities and release decisions remain under
+human direction.
+
+No AI service is required during normal application operation.
+
+## Third-Party Components
+
+Enhanced Cinnamon Panel interfaces with system-provided
+Cinnamon and Linux libraries.
+
+No third-party libraries are intentionally bundled with
+the extension.
 
 No intentionally copied third-party implementation has
-been identified during the current source review. This
-statement does not constitute a comprehensive legal
-clearance or a guarantee against similarities to
-independently developed software.
+been identified during source review.
+
+This does not constitute comprehensive legal clearance
+or a guarantee against similarities to independently
+developed software.
 
 Any subsequently identified third-party material will be
 reviewed for license compatibility and appropriate
 attribution.
+
+## Project Independence
 
 Enhanced Cinnamon Panel is an independent project and is
 not affiliated with or endorsed by OpenAI, Cinnamon or
