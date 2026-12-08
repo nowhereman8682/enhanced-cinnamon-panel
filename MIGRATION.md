@@ -1,3 +1,7 @@
+# Upgrade from v0.2.5 to v0.2.6
+
+The UUID and settings schema are unchanged. Back up settings, disable the extension and close its settings windows before replacing runtime files; restart Cinnamon before re-enabling. No schema migration is required from v0.2.5. For older versions, the documented v0.2.5 schema migration also applies to the independent v0.2.6 distribution.
+
 # Upgrade from the local UUID
 
 Close all xlet configuration windows. Back up the complete `~/.config/cinnamon` (or XDG_CONFIG_HOME equivalent), `~/.cinnamon`, legacy enhanced-cinnamon-panel configuration and GSettings layout before disabling anything. Keep the old Debian package and source. Never restore all GSettings blindly. Save the old extension settings JSON from the backup: Cinnamon 6.6.9 uses `cinnamon/spices/enhanced-panel@local/enhanced-panel@local.json`, or the older `.cinnamon/configs` location if the modern one is absent. Preserve the original file and applet IDs.

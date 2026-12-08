@@ -3,9 +3,9 @@ Upstream-Name: Enhanced Cinnamon Panel
 Source: https://github.com/nowhereman8682/enhanced-cinnamon-panel
 
 Files: *
-Copyright: Copyright ownership and attribution under review; maintained by nowhereman8682
+Copyright: nowhereman8682 (copyrightable maintainer contributions)
 License: GPL-2.0-or-later
-Comment: Private preparation candidate; licensing applies to material the project has rights to license. Do not publish until provenance review is complete.
+Comment: Human-directed, AI-assisted project. Licensing applies to material the project has rights to license; see PROVENANCE.md for attribution qualifications.
 
 License: GPL-2.0-or-later
  This program is free software: you can redistribute it and/or modify

@@ -389,12 +389,31 @@ wins = [w];
 run('enable()');
 assert.equal(reserve.p.affectsInputRegion, false);
 assert.equal(JSON.stringify(state), saved);
-state['panel-edit-mode'] = true;
-timer();
-assert.equal(run('instance.frame.visible'), false);
-state['panel-edit-mode'] = false;
-timer();
+// A pending focus idle must be cancelled, and all chrome removed during edit.
+focusCallback(); assert(idle);
+state['panel-edit-mode'] = true; editCallback();
+assert.equal(run('instance.frame'), null);
+assert.equal(registered.length, 0); assert.equal(tracked.length, 0);
+assert.equal(timer, null); assert.equal(idle, null);
+assert.equal(focusCallback, null); assert.equal(capture, null);
+assert.equal(panel._context_menu.length, 1);
+// Simulate a user moving an applet while ECP is suspended.
+state['enabled-applets'][0] = 'panel1:right:2:menu@cinnamon.org:0';
+let moved = JSON.stringify(state['enabled-applets']);
+state['panel-edit-mode'] = false; editCallback(); assert(idle);
+let resume = idle; idle = null; resume();
 assert.equal(run('instance.frame.visible'), true);
+assert.equal(JSON.stringify(state['enabled-applets']), moved);
+state['enabled-applets'][0] = 'panel1:left:0:menu@cinnamon.org:0';
+// Rapid re-entry cancels resume; disabling while suspended removes observer.
+state['panel-edit-mode'] = true; editCallback();
+state['panel-edit-mode'] = false; editCallback(); assert(idle);
+state['panel-edit-mode'] = true; editCallback(); assert.equal(idle, null);
+run('disable()'); assert.equal(editCallback, null);
+// Enabling during edit mode must never create runtime actors.
+run('enable()'); assert.equal(registered.length, 0); assert.equal(timer, null);
+state['panel-edit-mode'] = false; editCallback(); assert(idle);
+run('disable()'); assert.equal(idle, null); assert.equal(registered.length, 0);
 delete state['panel-edit-mode'];
 run('disable();enable();disable()');
 assert.equal(JSON.stringify(state), saved);
@@ -690,7 +709,7 @@ assert.deepEqual(Array.from(ids()), ['org.gnome.Terminal.desktop']);
 assert.equal(separateActor.visible, true);
 state['panel-edit-mode'] = true; editCallback();
 assert.equal(strip(), undefined); assert.equal(nativeActor.visible, true);
-state['panel-edit-mode'] = false; timer(); assert(strip());
+state['panel-edit-mode'] = false; editCallback(); { const fn = idle; idle = null; fn(); } assert(strip());
 pinned = []; timer(); assert.equal(strip(), undefined);
 pinned = ['missing.desktop']; timer(); assert.equal(strip(), undefined);
 pinned = ['firefox.desktop']; timer(); assert(strip());

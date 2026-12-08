@@ -217,6 +217,7 @@ class Taskbar {
         this.focusSignal = 0;
         this.editSignal = 0;
         this.focusRefresh = 0;
+        this.editResume = 0;
         this.nativeActors = new Set();
         this.launcherStrips = new Map();
         this.stopped = false;
@@ -276,6 +277,39 @@ class Taskbar {
             'folder-recent': 'folderRecent',
         }))
             this.settings.bind(key, prop);
+        this.editSignal = global.settings.connect('changed::panel-edit-mode', () => {
+            try {
+                this.syncEditMode();
+            } catch (error) {
+                this.stop();
+                global.logError(error);
+            }
+        });
+        if (!global.settings.get_boolean('panel-edit-mode'))
+            this.startRuntime();
+    }
+    syncEditMode() {
+        if (this.stopped)
+            return;
+        if (global.settings.get_boolean('panel-edit-mode')) {
+            this.cancelSource('editResume');
+            this.suspendRuntime();
+        } else if (!this.frame && !this.editResume) {
+            // Let Cinnamon finish its own edit-mode handlers before rebuilding.
+            this.editResume = Mainloop.idle_add(() => {
+                this.editResume = 0;
+                if (!this.stopped && !global.settings.get_boolean('panel-edit-mode')) {
+                    try { this.startRuntime(); }
+                    catch (error) { this.stop(); global.logError(error); }
+                }
+                return false;
+            });
+        }
+    }
+    startRuntime() {
+        if (this.stopped || this.frame || global.settings.get_boolean('panel-edit-mode'))
+            return;
+        this.reserving = true;
         // The invisible reservation changes workspace struts only. The
         // visual frame and individual buttons manage their input separately.
         this.reserve = new St.Widget({ name: 'enhanced-panel-reservation', reactive: false, opacity: 0 });
@@ -313,14 +347,6 @@ class Taskbar {
             }
             return Clutter.EVENT_PROPAGATE;
         });
-        this.editSignal = global.settings.connect('changed::panel-edit-mode', () => {
-            if (global.settings.get_boolean('panel-edit-mode')) {
-                try { this.hideRows(); }
-                catch (error) { this.stop(); global.logError(error); }
-            } else {
-                this.queueFocusRefresh();
-            }
-        });
         this.tick();
         this.timer = Mainloop.timeout_add(350, () => {
             try {
@@ -336,6 +362,8 @@ class Taskbar {
         });
     }
     tick() {
+        if (this.stopped || !this.frame || global.settings.get_boolean('panel-edit-mode'))
+            return;
         let layout = Main.layoutManager;
         const panelId = compatiblePanelId();
         if (panelId === null || legacyEnabled()) {
@@ -351,10 +379,6 @@ class Taskbar {
             return;
         }
         this.ensureLowerMenu(panel);
-        if (global.settings.get_boolean('panel-edit-mode')) {
-            this.hideRows();
-            return;
-        }
         let m = layout.monitors[0];
         let lower = Math.round(panel.actor.height);
         if (lower < 1) {
@@ -659,11 +683,11 @@ class Taskbar {
     // Coalesce focus notifications at the next main-loop idle, not the
     // 350 ms maintenance timer. Never destroy a button inside its click handler.
     queueFocusRefresh() {
-        if (this.focusRefresh || !this.frame)
+        if (this.focusRefresh || !this.frame || this.stopped || global.settings.get_boolean('panel-edit-mode'))
             return;
         this.focusRefresh = Mainloop.idle_add(() => {
             this.focusRefresh = 0;
-            if (!this.frame)
+            if (!this.frame || this.stopped || global.settings.get_boolean('panel-edit-mode'))
                 return false;
             try {
                 this.tick();
@@ -900,24 +924,25 @@ class Taskbar {
             safely(() => item.draw.destroy());
         this.folderItems = [];
     }
-    // Idempotent teardown also runs after partial initialization or failure.
-    stop() {
-        if (this.stopped)
-            return;
-        this.stopped = true;
-        this.restoreNative();
-        for (const [key, owner] of [['focusSignal', global.display], ['stageSignal', global.stage], ['editSignal', global.settings]]) {
+    cancelSource(key) {
+        const id = this[key];
+        this[key] = 0;
+        if (id)
+            safely(() => Mainloop.source_remove(id));
+    }
+    // Leave only the settings bindings and edit-mode observer alive while
+    // Cinnamon owns panel editing. Remove chrome rather than merely hiding it.
+    suspendRuntime() {
+        this.cancelSource('focusRefresh');
+        this.cancelSource('timer');
+        for (const [key, owner] of [['focusSignal', global.display], ['stageSignal', global.stage]]) {
             if (this[key])
                 safely(() => owner.disconnect(this[key]));
             this[key] = 0;
         }
-        for (const key of ['focusRefresh', 'timer']) {
-            if (this[key])
-                safely(() => Mainloop.source_remove(this[key]));
-            this[key] = 0;
-        }
         this.clearItems();
         this.removeLowerMenu();
+        this.restoreNative();
         for (const key of ['frame', 'reserve']) {
             if (this[key]) {
                 safely(() => Main.layoutManager.removeChrome(this[key]));
@@ -925,6 +950,21 @@ class Taskbar {
                 this[key] = null;
             }
         }
+        this.bar = this.rail = this.folderLayer = this.folderControls = null;
+        this.geometry = this.signature = '';
+        this.reserving = false;
+        this.workspace = null;
+    }
+    // Idempotent teardown also runs after partial initialization or failure.
+    stop() {
+        if (this.stopped)
+            return;
+        this.stopped = true;
+        this.cancelSource('editResume');
+        if (this.editSignal)
+            safely(() => global.settings.disconnect(this.editSignal));
+        this.editSignal = 0;
+        this.suspendRuntime();
         if (this.settings)
             safely(() => this.settings.finalize());
         this.settings = null;

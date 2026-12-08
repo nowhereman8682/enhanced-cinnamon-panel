@@ -95,3 +95,5 @@ References for future review: https://github.com/linuxmint/cinnamon ; https://gi
 0.2.4: reviewed Cinnamon 6.6.9 Grouped Window List, Panel Launchers, panel, applet manager, tooltips and settings implementation interfaces. New code uses these existing interfaces without importing upstream implementations. Native pins are read from live applet settings; temporary actors are extension-owned. The visibility migration is project-specific. Live testing and final historical attribution remain outstanding.
 
 0.2.5: project-specific group positioning, default settings and migration extensions; no upstream implementation imported.
+
+0.2.6: Project-specific suspension and resumption of owned runtime resources during native panel editing. No upstream implementation intentionally imported.

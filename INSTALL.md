@@ -1,6 +1,6 @@
 # Installing Enhanced Cinnamon Panel
 
-**Version 0.2.5 — Public Beta**
+**Version 0.2.6 — Public Beta**
 
 Give your running applications their own taskbar.
 
@@ -28,7 +28,7 @@ Do not install both variants.
 
 ### Option A — Debian package (recommended)
 
-1. [Download the Debian package](https://github.com/nowhereman8682/enhanced-cinnamon-panel/releases/download/v0.2.5/enhanced-cinnamon-panel_0.2.5_all.deb).
+1. [Download the Debian package](https://github.com/nowhereman8682/enhanced-cinnamon-panel/releases/download/v0.2.6/enhanced-cinnamon-panel_0.2.6_all.deb).
 2. Open your Downloads folder.
 3. Double-click the downloaded .deb file.
 4. Select Install Package and follow the prompts.
@@ -37,12 +37,12 @@ Alternatively, install from a terminal:
 
 ```bash
 cd ~/Downloads
-sudo apt install ./enhanced-cinnamon-panel_0.2.5_all.deb
+sudo apt install ./enhanced-cinnamon-panel_0.2.6_all.deb
 ```
 
 ### Option B — Standalone extension (no sudo required)
 
-1. [Download the standalone ZIP](https://github.com/nowhereman8682/enhanced-cinnamon-panel/releases/download/v0.2.5/enhanced-panel@nowhereman8682.zip).
+1. [Download the standalone ZIP](https://github.com/nowhereman8682/enhanced-cinnamon-panel/releases/download/v0.2.6/enhanced-panel@nowhereman8682.zip).
 2. Extract the ZIP file.
 3. Move the extracted `enhanced-panel@nowhereman8682`
    folder into `~/.local/share/cinnamon/extensions/`.
@@ -142,14 +142,14 @@ see [MIGRATION.md](MIGRATION.md).
 
 ## 7. Download verification (optional)
 
-Download [SHA256SUMS.txt](https://github.com/nowhereman8682/enhanced-cinnamon-panel/releases/download/v0.2.5/SHA256SUMS.txt)
+Download [SHA256SUMS.txt](https://github.com/nowhereman8682/enhanced-cinnamon-panel/releases/download/v0.2.6/SHA256SUMS.txt)
 into the same directory as your downloaded package.
 
 For the Debian package:
 
 ```bash
 cd ~/Downloads
-grep 'enhanced-cinnamon-panel_0.2.5_all.deb$' \
+grep 'enhanced-cinnamon-panel_0.2.6_all.deb$' \
     SHA256SUMS.txt | sha256sum -c -
 ```
 

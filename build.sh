@@ -25,7 +25,7 @@ CONTROL
 install -m 644 extension/* "$STAGE/usr/share/cinnamon/extensions/enhanced-panel@nowhereman8682/"
 install -m 755 bin/enhanced-cinnamon-panel "$STAGE/usr/bin/"
 install -Dm644 desktop/enhanced-cinnamon-panel-settings.desktop "$STAGE/usr/share/applications/enhanced-cinnamon-panel-settings.desktop"
-install -m 644 README.md CHANGELOG.md DEVELOPMENT.md PROVENANCE.md MIGRATION.md PERFORMANCE.md LICENSE "$STAGE/usr/share/doc/$PKG/"
+install -m 644 README.md INSTALL.md CHANGELOG.md DEVELOPMENT.md PROVENANCE.md MIGRATION.md PERFORMANCE.md LICENSE "$STAGE/usr/share/doc/$PKG/"
 install -Dm644 po/enhanced-panel@nowhereman8682.pot "$STAGE/usr/share/doc/$PKG/po/enhanced-panel@nowhereman8682.pot"
 install -Dm644 tools/migrate-settings.py "$STAGE/usr/share/doc/$PKG/tools/migrate-settings.py"
 install -Dm644 extension/settings-schema.json "$STAGE/usr/share/doc/$PKG/extension/settings-schema.json"

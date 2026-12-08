@@ -5,7 +5,7 @@
 ## Quick Start
 
 **[Install Enhanced Cinnamon Panel](INSTALL.md)** |
-**[Download v0.2.5 Public Beta](https://github.com/nowhereman8682/enhanced-cinnamon-panel/releases/tag/v0.2.5)** |
+**[Download v0.2.6 Public Beta](https://github.com/nowhereman8682/enhanced-cinnamon-panel/releases/tag/v0.2.6)** |
 **[Report an Issue](https://github.com/nowhereman8682/enhanced-cinnamon-panel/issues)**
 
 New users: start with the installation guide.
@@ -16,9 +16,9 @@ Enhanced Cinnamon Panel is a customizable raised window list for the Cinnamon de
 
 ![Enhanced Cinnamon Panel with Manila Folder taskbar on Linux Mint](docs/screenshots/enhanced-cinnamon-panel.png)
 
-*Enhanced Cinnamon Panel v0.2.5 — Manila Folder styling on Linux Mint 22.3.*
+*Enhanced Cinnamon Panel v0.2.6 — Manila Folder styling on Linux Mint 22.3.*
 
-**Development status:** v0.2.5 is an experimental public beta. Independent testing and feedback are welcome. Not yet distributed through official Cinnamon Spices.
+**Development status:** v0.2.6 is an experimental public beta. Independent testing and feedback are welcome. Not yet distributed through official Cinnamon Spices.
 
 ### Manila Folder in action
 
@@ -57,15 +57,15 @@ This is an independent public beta, not an official Cinnamon Spices release. Bac
 
 ### Standalone extension
 
-Download the standalone extension ZIP from the [v0.2.5 release](https://github.com/nowhereman8682/enhanced-cinnamon-panel/releases/tag/v0.2.5). Alternatively, build from source using `bash tools/build-standalone.sh`. Extract the resulting `dist/enhanced-panel@nowhereman8682.zip` so that its UUID directory is directly under `~/.local/share/cinnamon/extensions/`. Enable Enhanced Cinnamon Panel in Cinnamon System Settings > Extensions. Clean-profile standalone installation remains to be validated.
+Download the standalone extension ZIP from the [v0.2.6 release](https://github.com/nowhereman8682/enhanced-cinnamon-panel/releases/tag/v0.2.6). Alternatively, build from source using `bash tools/build-standalone.sh`. Extract the resulting `dist/enhanced-panel@nowhereman8682.zip` so that its UUID directory is directly under `~/.local/share/cinnamon/extensions/`. Enable Enhanced Cinnamon Panel in Cinnamon System Settings > Extensions. Clean-profile standalone installation remains to be validated.
 
 ### Debian package
 
-Download the Debian package from the [v0.2.5 release](https://github.com/nowhereman8682/enhanced-cinnamon-panel/releases/tag/v0.2.5). Alternatively, build from source using `bash build.sh` as an ordinary user. The build creates `packages/enhanced-cinnamon-panel_0.2.5_all.deb`. Review the package and install it using your package manager, for example `sudo apt install ./enhanced-cinnamon-panel_0.2.5_all.deb` from the directory containing the downloaded package. Enable the extension through Cinnamon Extensions. No external build framework is required.
+Download the Debian package from the [v0.2.6 release](https://github.com/nowhereman8682/enhanced-cinnamon-panel/releases/tag/v0.2.6). Alternatively, build from source using `bash build.sh` as an ordinary user. The build creates `packages/enhanced-cinnamon-panel_0.2.6_all.deb`. Review the package and install it using your package manager, for example `sudo apt install ./enhanced-cinnamon-panel_0.2.6_all.deb` from the directory containing the downloaded package. Enable the extension through Cinnamon Extensions. No external build framework is required.
 
 ### Upgrading from 0.2.x
 
-Back up every affected user profile, close extension settings windows, and disable the existing extension before upgrading. **Before opening extension settings or restarting after installing v0.2.5, run `python3 tools/migrate-settings.py --upgrade-visibility` as each desktop user from the extracted source (or standalone UUID directory).** This prevents Cinnamon 6.6.9 schema upgrade checks from resetting valid numeric endpoints. A logged-out user can run the migration under their own account. See [MIGRATION.md](MIGRATION.md) for details and rollback. Restart Cinnamon, then enable only the intended extension UUID.
+Back up every affected user profile, close extension settings windows, and disable the existing extension before upgrading. **Before opening extension settings or restarting after installing v0.2.6, run `python3 tools/migrate-settings.py --upgrade-visibility` as each desktop user from the extracted source (or standalone UUID directory).** This prevents Cinnamon 6.6.9 schema upgrade checks from resetting valid numeric endpoints. A logged-out user can run the migration under their own account. See [MIGRATION.md](MIGRATION.md) for details and rollback. Restart Cinnamon, then enable only the intended extension UUID.
 
 ## Configuration and operation
 
@@ -97,7 +97,7 @@ Lifecycle memory retention decreased by approximately 79.6%. Both releases compl
 
 ## Upgrade from 0.1.x (important)
 
-Earlier versions removed native taskbar applets from GSettings. Before installing, back up the installed extension, all relevant user configuration directories, the legacy `original.json` snapshot, and Cinnamon panel settings. Disable the old extension. Install 0.2.5, follow the settings migration procedure, restart Cinnamon, and **while the extension is disabled**, use Cinnamon Applets to add a native Window List or Grouped Window List if missing. Alternatively, run `enhanced-cinnamon-panel recover-legacy` to restore one native list from the old snapshot, preserving other applets and panel height. This explicit operation validates the saved instance and configuration destinations, skips unrelated paths, and never overwrites existing configuration files. It does not restore an entire historical layout. If no suitable record exists or an instance ID conflicts, add the applet manually. Leave the snapshot intact. Confirm the native list is visible before enabling 0.2.5. Do not use the old `recover --force` procedure. The new utility does not support forced full-layout recovery.
+Earlier versions removed native taskbar applets from GSettings. Before installing, back up the installed extension, all relevant user configuration directories, the legacy `original.json` snapshot, and Cinnamon panel settings. Disable the old extension. Install 0.2.6, follow the settings migration procedure, restart Cinnamon, and **while the extension is disabled**, use Cinnamon Applets to add a native Window List or Grouped Window List if missing. Alternatively, run `enhanced-cinnamon-panel recover-legacy` to restore one native list from the old snapshot, preserving other applets and panel height. This explicit operation validates the saved instance and configuration destinations, skips unrelated paths, and never overwrites existing configuration files. It does not restore an entire historical layout. If no suitable record exists or an instance ID conflicts, add the applet manually. Leave the snapshot intact. Confirm the native list is visible before enabling 0.2.6. Do not use the old `recover --force` procedure. The new utility does not support forced full-layout recovery.
 
 ## Optional commands
 
@@ -112,7 +112,7 @@ Run as the desktop user, never with sudo. Normal extension operation does not ch
 
 ## Development and roadmap
 
-The immediate goals are v0.2.5 group alignment, factory defaults and migration verification, clean-profile launcher acceptance, regression testing, active workload and scalability testing, extended-session testing, clean standalone installation, final attribution review and independent technical review. The public beta is open for independent testing. Official Cinnamon Spices submission remains planned. Native Cinnamon integration is a long-term aspiration, not an approved upstream proposal.
+The immediate goals are v0.2.6 group alignment, factory defaults and migration verification, clean-profile launcher acceptance, regression testing, active workload and scalability testing, extended-session testing, clean standalone installation, final attribution review and independent technical review. The public beta is open for independent testing. Official Cinnamon Spices submission remains planned. Native Cinnamon integration is a long-term aspiration, not an approved upstream proposal.
 
 See [DEVELOPMENT.md](https://github.com/nowhereman8682/enhanced-cinnamon-panel/blob/main/DEVELOPMENT.md) for architecture, build commands and regression tests. JavaScript mocks and Python unit tests complement, but do not replace, real desktop tests.
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.6 — Panel Edit Mode correction
+
+- Suspend the entire taskbar runtime while native Panel Edit Mode is active: cancel maintenance and focus callbacks, remove chrome, input actors, context menu contribution and temporary launchers, and restore native actors.
+- Resume after Cinnamon finishes its edit-mode handlers, reading the current native layout. Handle rapid edit transitions, enabling while editing and disabling before resume.
+- Preserve UUID, all 37 preferences, schema bytes, appearance and independent distribution migration support. Panel Edit Mode correction passed focused live verification on Cinnamon 6.6.9 under X11.
+
 ## 0.2.5 — Appearance and factory defaults candidate
 
 - Add independent taskbar group alignment (Left, Center, Right) for all five presets, preserving stable window order and per-button content alignment.

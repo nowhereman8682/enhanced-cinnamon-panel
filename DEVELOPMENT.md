@@ -52,3 +52,7 @@ ECP-UI-001/002: the schema change removes only the obsolete Always hidden option
 ## Appearance and defaults (0.2.5 candidate)
 
 Group alignment computes the unused horizontal space after button widths, gaps and margins. Manila offsets both decorative drawings and stable input cells together; other styles position the existing padded box layout. The alignment is part of the render signature. The rail and workspace reservation remain full width. The migration updates stored default metadata and inserts the new preference in schema order while preserving old values. Tests exercise all five presets, independent content alignment, window-count changes and exact defaults. Actual allocation under St/CJS and high-DPI rendering require live testing.
+
+## Panel Edit Mode (0.2.6 candidate)
+
+The settings bindings and edit observer remain active during editing, but runtime chrome, input actors, temporary launchers, menu contribution, timer, focus and capture handlers are torn down. Resume is deferred to idle and cancelled on re-entry or disable. No native applet configuration is written. Mock tests exercise these transitions; actual drag-and-drop requires live verification.
