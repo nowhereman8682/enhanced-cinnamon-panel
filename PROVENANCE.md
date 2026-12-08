@@ -1,3 +1,62 @@
+# Source Provenance and Licensing
+
+## Project Origin and Development History
+
+Enhanced Cinnamon Panel originated independently through
+development discussions within ChatGPT.
+
+The project was developed through iterative, human-directed
+and extensively AI-assisted development sessions. The
+maintainer established the functional requirements,
+appearance, usability objectives, development priorities
+and release approval criteria, and conducted live desktop
+testing.
+
+No pre-existing Cinnamon extension or third-party
+application has been identified as the project's original
+codebase.
+
+The application interfaces with system-provided Cinnamon
+and Linux libraries. No third-party libraries are
+intentionally bundled with the extension.
+
+## Licensing
+
+The project is distributed under GPL-2.0-or-later to the
+extent that the project holds the applicable licensing
+rights.
+
+**Maintainer:** nowhereman8682
+
+The maintainer confirmed on December 7, 2026, that they
+are the sole human contributor and explicitly authorize
+distribution of their contributions under GPL-2.0-or-later.
+
+AI assistance was used for source code generation,
+implementation, debugging, documentation, packaging and
+test development. No AI service is required during normal
+application operation.
+
+No intentionally copied third-party implementation has
+been identified during the current source review. This
+statement does not constitute a comprehensive legal
+clearance or a guarantee against similarities to
+independently developed software.
+
+Any subsequently identified third-party material will be
+reviewed for license compatibility and appropriate
+attribution.
+
+Enhanced Cinnamon Panel is an independent project and is
+not affiliated with or endorsed by OpenAI, Cinnamon or
+Linux Mint.
+
+---
+
+## Historical Provenance Register
+
+The following records are retained for historical transparency. Earlier descriptions of private development status and pending maintainer confirmation are superseded by the current statement above. Other historical observations and limitations remain applicable.
+
 # Source provenance and licensing — preliminary register
 
 This is a private development candidate, not an open-source release or a legal clearance. Intended public model: free software, no telemetry, no runtime AI, no paid features. Maintainer-approved license: GPL-2.0-or-later for material the project has rights to license. License text and SPDX notices included in 0.2.2. Copyright holder(s), public maintainer and third-party attribution must be confirmed before publication.
